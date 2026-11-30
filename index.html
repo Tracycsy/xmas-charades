@@ -804,7 +804,7 @@ function hReveal(){
 /* lucky draw: names live only in this browser */
 const dList=()=>[...new Set(S.dn.split('\n').map(x=>x.trim()).filter(Boolean))];
 const dPool=()=>{const out=new Set([...S.dw.map(w=>w.n),...S.dx]);return dList().filter(n=>!out.has(n))};
-const prizeName=k=>['3rd prize','2nd prize','1st prize'][k]||'Bonus prize';
+const prizeName=k=>['4th prize','3rd prize','2nd prize','1st prize'][k]||'Bonus prize';
 let DS=false;
 function renderDraw(){
   const pool=dPool();$('dPool').textContent=pool.length;
