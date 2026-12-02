@@ -444,7 +444,7 @@ textarea{min-height:300px;resize:vertical;font-size:15px}
     <h2 class="setup-h">Scavenger hunt</h2>
     <div class="grid">
       <label>Hunt length (minutes)<input type="number" id="sHMin" min="1" max="30"></label>
-      <label>Late basket penalty (points)<input type="number" id="sHLate" min="0" max="20"></label>
+      <label>Late tray penalty (points)<input type="number" id="sHLate" min="0" max="20"></label>
     </div>
     <label>Hunt list: one per line as Basket or Photo | item | points. Changing the list clears the hunt ticks.<textarea id="sHunt" spellcheck="false" style="min-height:240px"></textarea></label>
     <div class="tools">
@@ -586,12 +586,12 @@ Basket | Something red | 1
 Basket | Something green | 2
 Basket | 1 iPhone + 1 Android phone | 2
 Basket | 3 watches | 3
-Photo | 2 in reindeer antlers, 2 in Santa hats, at your table | 3
-Photo | 3 in Christmas glasses pulling a snowman face | 3
-Photo | Runner's selfie with Xinfa, both in props | 4
-Photo | Seated Christmas tree: whole table leans in, one in a Santa hat on top | 4
-Photo | Video: whole table in props, seated, singing a Christmas song for 10 seconds | 5`;
-const VER=10;
+Photo | 2 men in antler headbands, cheek to cheek | 3
+Photo | 2 women in Christmas hair clips, making a heart with their hands | 3
+Photo | 1 man and 1 woman: one in the Santa hat, one in the Christmas glasses | 3
+Photo | Table selfie: the whole table in one selfie, at least 5 in props | 5
+Photo | Video: the whole table singing a Christmas song for 10 seconds, at least 5 in props | 5`;
+const VER=11;
 const COLORS=['#B5121B','#D5DDE0','#D4AF37','#0F5C3B'];
 const fresh=()=>({names:['Team Rudolph','Team Frosty','Team Jingle','Team Elf'],secs:180,passLimit:5,tbSecs:60,words:DEF_WORDS,tbWords:DEF_TB,used:[],res:[null,null,null,null],tb:[null,null,null,null],hMin:10,hLate:3,hunt:DEF_HUNT,hs:[[],[],[],[]],hl:[false,false,false,false],ver:VER,dn:'',dw:[],dx:[]});
 let S=fresh();
@@ -758,7 +758,7 @@ function move(from,j){
 /* scavenger hunt */
 const parseHunt=txt=>txt.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).map(l=>{const p=l.split('|').map(x=>x.trim());
   if(p.length>=3)return{g:p[0]||'Basket',t:p[1],pts:parseInt(p[2],10)||1};if(p.length===2)return{g:'Basket',t:p[0],pts:parseInt(p[1],10)||1};return{g:'Basket',t:p[0],pts:1}}).filter(x=>x.t);
-const gName=g=>/photo/i.test(g)?'Photo tasks at your table (runners fetch the props)':/basket/i.test(g)?'Put it in the basket':g;
+const gName=g=>/photo/i.test(g)?'Photo tasks at your table, with the props in your tray':/basket/i.test(g)?'Put it in the tray':g;
 const hTotal=i=>{const it=parseHunt(S.hunt);return S.hs[i].reduce((a,k)=>a+(it[k]?it[k].pts:0),0)-(S.hl[i]?S.hLate:0)};
 const HT={left:null,run:false,last:0,warned:{}};const hTot=()=>S.hMin*60000;
 function renderHunt(){
@@ -784,14 +784,14 @@ function hLoop(){
   const s=Math.ceil(HT.left/1000);
   for(const m of [5,2,1])if(s===m*60&&!HT.warned[m]&&hTot()>m*60000){HT.warned[m]=1;hMsg(m===1?'1 minute left!':`${m} minutes left!`);tone(660,.25);setTimeout(()=>tone(660,.25),300)}
   if(s<=10&&s>0&&HT.warned.t!==s){HT.warned.t=s;tick()}
-  if(HT.left<=0){HT.left=0;HT.run=false;buzz();hMsg("Time's up! Runners, baskets to the podium");paintHunt();return}
+  if(HT.left<=0){HT.left=0;HT.run=false;buzz();hMsg("Time's up! Runners, trays to the podium");paintHunt();return}
   paintHunt();requestAnimationFrame(hLoop);
 }
 function renderScore(){
   const it=parseHunt(S.hunt),ck=`<svg><use href="#i-check"/></svg>`;
   let h=`<thead><tr><th>Item</th><th class="c">Pts</th>${S.names.map(n=>`<th class="c">${esc(n)}</th>`).join('')}</tr></thead><tbody>`;
   h+=it.map((x,k)=>`<tr><td>${esc(x.t)}</td><td class="c">${x.pts}</td>${S.names.map((n,i)=>{const on=S.hs[i].includes(k);return `<td class="c"><button class="tick${on?' on':''}" data-go="htog" data-i="${i}" data-k="${k}" aria-pressed="${on}" aria-label="${esc(n)}: ${esc(x.t)}">${on?ck:''}</button></td>`}).join('')}</tr>`).join('');
-  h+=`<tr><td>Late basket</td><td class="c">−${S.hLate}</td>${S.names.map((n,i)=>`<td class="c"><button class="tick bad${S.hl[i]?' on':''}" data-go="hlate" data-i="${i}" aria-pressed="${S.hl[i]}" aria-label="${esc(n)} late">${S.hl[i]?'−'+S.hLate:''}</button></td>`).join('')}</tr>`;
+  h+=`<tr><td>Late tray</td><td class="c">−${S.hLate}</td>${S.names.map((n,i)=>`<td class="c"><button class="tick bad${S.hl[i]?' on':''}" data-go="hlate" data-i="${i}" aria-pressed="${S.hl[i]}" aria-label="${esc(n)} late">${S.hl[i]?'−'+S.hLate:''}</button></td>`).join('')}</tr>`;
   h+=`<tr class="sum"><td>Total</td><td></td>${S.names.map((n,i)=>`<td class="c">${hTotal(i)}</td>`).join('')}</tr></tbody>`;
   $('hTable').innerHTML=h;
 }
