@@ -329,7 +329,7 @@ textarea{min-height:300px;resize:vertical;font-size:15px}
   <div class="top">
     <div>
       <h1>Scavenger <em>hunt</em></h1>
-      <p class="sub">Game 2 · from your pockets, bags and props bag · <span id="hMax"></span></p>
+      <p class="sub">Game 2 · from your pockets and bags, photos at your table · <span id="hMax"></span></p>
     </div>
     <div class="tools">
       <button class="ib" data-go="board"><svg><use href="#i-play"/></svg>Charades</button>
@@ -586,12 +586,12 @@ Basket | Something red | 1
 Basket | Something green | 2
 Basket | 1 iPhone + 1 Android phone | 2
 Basket | 3 watches | 3
-Photo | 2 in reindeer antlers, 2 in Santa hats | 3
-Photo | 3 in Christmas glasses, snowman pose | 3
-Photo | Selfie with Xinfa: 3 teammates + Xinfa, all in props | 4
-Photo | Human Christmas tree (3 people) with a snowman on each side | 4
-Photo | Video: whole team in props singing a Christmas song for 10 seconds | 5`;
-const VER=9;
+Photo | 2 in reindeer antlers, 2 in Santa hats, at your table | 3
+Photo | 3 in Christmas glasses pulling a snowman face | 3
+Photo | Runner's selfie with Xinfa, both in props | 4
+Photo | Seated Christmas tree: whole table leans in, one in a Santa hat on top | 4
+Photo | Video: whole table in props, seated, singing a Christmas song for 10 seconds | 5`;
+const VER=10;
 const COLORS=['#B5121B','#D5DDE0','#D4AF37','#0F5C3B'];
 const fresh=()=>({names:['Team Rudolph','Team Frosty','Team Jingle','Team Elf'],secs:180,passLimit:5,tbSecs:60,words:DEF_WORDS,tbWords:DEF_TB,used:[],res:[null,null,null,null],tb:[null,null,null,null],hMin:10,hLate:3,hunt:DEF_HUNT,hs:[[],[],[],[]],hl:[false,false,false,false],ver:VER,dn:'',dw:[],dx:[]});
 let S=fresh();
@@ -758,7 +758,7 @@ function move(from,j){
 /* scavenger hunt */
 const parseHunt=txt=>txt.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).map(l=>{const p=l.split('|').map(x=>x.trim());
   if(p.length>=3)return{g:p[0]||'Basket',t:p[1],pts:parseInt(p[2],10)||1};if(p.length===2)return{g:'Basket',t:p[0],pts:parseInt(p[1],10)||1};return{g:'Basket',t:p[0],pts:1}}).filter(x=>x.t);
-const gName=g=>/photo/i.test(g)?'Photo tasks with your props':/basket/i.test(g)?'Put it in the basket':g;
+const gName=g=>/photo/i.test(g)?'Photo tasks at your table (runners fetch the props)':/basket/i.test(g)?'Put it in the basket':g;
 const hTotal=i=>{const it=parseHunt(S.hunt);return S.hs[i].reduce((a,k)=>a+(it[k]?it[k].pts:0),0)-(S.hl[i]?S.hLate:0)};
 const HT={left:null,run:false,last:0,warned:{}};const hTot=()=>S.hMin*60000;
 function renderHunt(){
