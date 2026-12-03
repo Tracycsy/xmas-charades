@@ -364,7 +364,7 @@ textarea{min-height:300px;resize:vertical;font-size:15px}
   </div>
   <div class="sheet">
     <div class="scroll"><table class="sct" id="hTable"></table></div>
-    <p class="note">Tap a box to tick an item for that team. Tie on points? Rock, paper, scissors decides.</p>
+    <p class="note">Tap a box to tick an item for that team. Tie on points? The tray handed in first wins. Same time? Rock, paper, scissors.</p>
     <div class="tools"><button class="btn ghost-l" data-go="hclear" data-confirm="Click again to clear all ticks">Clear all ticks</button></div>
   </div>
 </section>
@@ -417,8 +417,8 @@ textarea{min-height:300px;resize:vertical;font-size:15px}
   <div class="center">
     <p class="kicker">It's a tie!</p>
     <div class="big-name" id="tNames" style="font-size:clamp(44px,6vw,96px)"></div>
-    <div class="up">Rock, paper, scissors</div>
-    <p class="sub">Team captains to the front. Best of three. Then tap the team that won.</p>
+    <div class="up" id="tUp">Rock, paper, scissors</div>
+    <p class="sub" id="tSub">Team captains to the front. Best of three. Then tap the team that won.</p>
     <div class="actions" id="tBtns"></div>
     <button class="btn ghost-l" data-go="tieback">Back</button>
   </div>
@@ -516,7 +516,7 @@ Hong Kong | Pineapple bun
 Hong Kong | Red minibus
 Hong Kong | Siu Mai
 Hong Kong | Priority seat
-Hong Kong | Two-dish rice
+Hong Kong | This This Rice
 Hong Kong | Fish ball
 Movies and songs | Avengers
 Movies and songs | Frozen
@@ -592,7 +592,7 @@ Photo | 2 women in Christmas hair clips, making a heart with their hands | 3
 Photo | 1 man and 1 woman: one in the Santa hat, one in the Christmas glasses | 3
 Photo | Table selfie: the whole table in one selfie, at least 5 in props | 5
 Photo | Video: the whole table singing a Christmas song for 10 seconds, at least 5 in props | 5`;
-const VER=11;
+const VER=12;
 const COLORS=['#B5121B','#D5DDE0','#D4AF37','#0F5C3B'];
 const fresh=()=>({names:['Team Rudolph','Team Frosty','Team Jingle','Team Elf'],secs:180,passLimit:5,tbSecs:60,words:DEF_WORDS,tbWords:DEF_TB,used:[],res:[null,null,null,null],tb:[null,null,null,null],hMin:10,hLate:3,hunt:DEF_HUNT,hs:[[],[],[],[]],hl:[false,false,false,false],ver:VER,dn:'',dw:[],dx:[]});
 let S=fresh();
@@ -842,6 +842,7 @@ function dCount(){const n=[...new Set($('dNames').value.split('\n').map(x=>x.tri
 /* ties: rock, paper, scissors */
 let TIE=null;
 function showTie(g,idx){TIE={g,idx};$('tNames').textContent=idx.map(i=>S.names[i]).join(' vs ');
+  if(g==='h'){$('tUp').textContent='Whose tray came in first?';$('tSub').textContent='The team that handed in its tray first wins. Same time? Captains play rock, paper, scissors, best of three. Then tap the team that won.'}else{$('tUp').textContent='Rock, paper, scissors';$('tSub').textContent='Team captains to the front. Best of three. Then tap the team that won.'}
   $('tBtns').innerHTML=idx.map(i=>`<button class="btn gold" data-go="rps" data-i="${i}"><img src="${baubleSrc(COLORS[i%4])}" alt="" style="width:26px">${esc(S.names[i])} won</button>`).join('');show('tie')}
 function crown(g,i,how){
   $('wKick').textContent=g==='h'?'And the scavenger hunt champion is…':'And the charades champion is…';
@@ -879,7 +880,7 @@ document.addEventListener('click',e=>{
   const go=b.dataset.go,i=+b.dataset.i;
   if(go==='play')prepare(i,false);
   else if(go==='ctie'){const v=verdict();if(v.state==='tie')showTie('c',v.tied.map(x=>x.i))}
-  else if(go==='rps'){if(TIE)crown(TIE.g,i,'Won on rock, paper, scissors')}
+  else if(go==='rps'){if(TIE)crown(TIE.g,i,TIE.g==='h'?'Won the tie-break':'Won on rock, paper, scissors')}
   else if(go==='tieback'){if(TIE&&TIE.g==='h'){renderHunt();show('hunt')}else{renderBoard();show('board')}}
   else if(go==='replay'){S.res[i]=null;S.tb[i]=null;save();prepare(i,false)}
   else if(go==='begin')begin();
