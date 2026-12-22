@@ -279,7 +279,10 @@ body.locked #gate{display:grid}
 <script>
 {
 const H='6ecf763ff6e7cef7b47e6611e1bf76fe2608a2e32a97b2d88b083ae1d8d02c82',OK='missing-pin-ok';
-let ok=false;try{ok=localStorage.getItem(OK)===H}catch(e){}
+const PK='missing-pk';
+let ok=false;try{ok=localStorage.getItem(OK)===H&&!!localStorage.getItem(PK)}catch(e){}
+async function fetchKey(p){try{const r=await fetch('https://xpzyvonlnegmkxlgjunp.supabase.co/rest/v1/rpc/mx_photo_key',{method:'POST',headers:{'Content-Type':'application/json',apikey:'sb_publishable_cklQbsRfsKoiCD6HfTdzoQ_F4BupHQ0'},body:JSON.stringify({pin:p})});
+ const k=await r.json();if(r.ok&&typeof k==='string'&&k){localStorage.setItem(PK,k);dispatchEvent(new Event('mx-key'))}else throw 0}catch(e){const el=document.getElementById('privWarn');if(el)el.hidden=false}}
 if(!ok)document.body.classList.add('locked');
 const pad=document.querySelector('#gate .pad');
 pad.innerHTML=[1,2,3,4,5,6,7,8,9,'清',0,'⌫'].map(k=>`<button type="button" data-k="${k}">${k}</button>`).join('');
@@ -287,13 +290,13 @@ const pin=document.getElementById('pin');
 async function check(){
  if(pin.value.length<4)return;
  let h='';try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pin.value));h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){}
- if(h===H){try{localStorage.setItem(OK,H)}catch(e){}document.body.classList.remove('locked')}
+ if(h===H){try{localStorage.setItem(OK,H)}catch(e){}fetchKey(pin.value);document.body.classList.remove('locked')}
  else{pin.value='';document.getElementById('pinErr').textContent='PIN 唔啱，再試一次';const g=document.getElementById('gate');g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake')}
 }
 pad.addEventListener('click',e=>{const k=e.target.dataset.k;if(k==null)return;if(k==='清')pin.value='';else if(k==='⌫')pin.value=pin.value.slice(0,-1);else if(pin.value.length<4)pin.value+=k;check()});
 pin.addEventListener('input',()=>{pin.value=pin.value.replace(/\D/g,'').slice(0,4);check()});
 document.getElementById('gateF').addEventListener('submit',e=>{e.preventDefault();check()});
-addEventListener('storage',e=>{if(e.key===OK&&e.newValue===H)document.body.classList.remove('locked')});
+addEventListener('storage',e=>{if(e.key===OK&&e.newValue===H)document.body.classList.remove('locked');if(e.key===PK&&e.newValue)dispatchEvent(new Event('mx-key'))});
 if(!ok)setTimeout(()=>pin.focus(),100);
 }
 </script>
@@ -348,6 +351,7 @@ if(!ok)setTimeout(()=>pin.focus(),100);
   </div>
   <button class="btn ghost" type="button" id="newLink">換新配對碼（舊嘅觀眾畫面會斷線）</button>
   <button class="btn ivory" type="button" id="resetAll">清除分數，由頭玩過</button>
+  <button class="btn ghost" type="button" id="rePin">重新輸入 PIN（重新載入私人相片）</button>
  </form>
 </div>
 
@@ -410,14 +414,6 @@ const BANK={
   {q:'img/dhc-q.jpg',a:'img/dhc.jpg',ans:'持続型',ask:'包裝藍色位置唔見咗乜字？',grp:'beauty'},
   {q:'img/cledepeau-q.jpg',a:'img/cledepeau.jpg',ans:'clé de peau',ask:'呢樽護膚品係乜嘢牌子？',grp:'beauty'},
   {q:'img/torriden-q.jpg',a:'img/torriden.jpg',ans:'Torriden',ask:'呢塊面膜係乜嘢牌子？',grp:'beauty'},
-  {q:'img/party-steak-q.jpg',a:'img/party-steak.jpg',ans:'牛扒',ask:'枱上面啲碟唔見咗乜？',grp:'party'},
-  {q:'img/party-ricecooker-q.jpg',a:'img/party-ricecooker.jpg',ans:'電飯煲',ask:'朋友 手上唔見咗乜？',grp:'party'},
-  {q:'img/party-sevens-q.jpg',a:'img/party-sevens.jpg',ans:'朋友',ask:'相入面邊個唔見咗？',grp:'party'},
-  {q:'img/party-guitar-q.jpg',a:'img/party-guitar.jpg',ans:'結他',ask:'朋友 手上拎住乜？',grp:'party'},
-  {q:'img/party-toni-q.jpg',a:'img/party-toni.jpg',ans:'環保袋',ask:'朋友 身上唔見咗乜？',grp:'party'},
-  {q:'img/party-tim-q.jpg',a:'img/party-tim.jpg',ans:'二胡',ask:'朋友 手上拎住乜？',grp:'party'},
-  {q:'img/party-wedding-q.jpg',a:'img/party-wedding.jpg',ans:'朋友',ask:'相入面邊個唔見咗？',grp:'party'},
-  {q:'img/party-durian-q.jpg',a:'img/party-durian.jpg',ans:'榴蓮',ask:'枱面上面少咗啲咩呢？',grp:'party'},
   {q:'img/amulet-q.jpg',a:'img/amulet.jpg',ans:'OFFER GOD',ask:'文武廟平安符唔見咗乜字？',grp:'culture'},
   {q:'img/punch-q.jpg',a:'img/punch.jpg',ans:'Punch君',ask:'攬住公仔嗰個係邊個？',grp:'meme'},
   {q:'img/meme-ugly-q.jpg',a:'img/meme-ugly.jpg',ans:'「醜」字',ask:'苑瓊丹張紙上面少咗啲咩呢？',grp:'meme'},
@@ -519,7 +515,19 @@ const R1N=5;
 const R1I=team=>BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N);
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
-const q2=k=>k==null?null:k[0]==='a'?BANK.r1[+k.slice(1)]:BANK.r2[+k.slice(1)];
+/* friends' photos live encrypted in p/*.bin; the key comes from Supabase only after the PIN is checked */
+const PRIV=[];let privState='none';const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const PSTUB={q:BLANK,a:BLANK,ans:'（私人相片未載入）',ask:'相片載入中…',grp:'party',stub:true};
+async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e){}if(!k||privState==='loading'||privState==='ok')return;privState='loading';
+ try{const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(k),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+  const dec=async f=>{const b=new Uint8Array(await (await fetch('p/'+f+'.bin',{cache:'force-cache'})).arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))};
+  const list=JSON.parse(new TextDecoder().decode(await dec('m')));
+  await Promise.all(list.map(async e=>{const[q,a]=await Promise.all([dec(e.qf),dec(e.af)]);e.q=URL.createObjectURL(new Blob([q],{type:e.qt}));e.a=URL.createObjectURL(new Blob([a],{type:e.at}))}));
+  PRIV.length=0;PRIV.push(...list);privState='ok'}catch(e){privState='fail';console.warn('private photos',e)}
+ for(const k in lastKey)delete lastKey[k];
+ if(SCREEN)drawStage($('stage'),true);else{drawStage($('pstage'),false);renderCtl()}}
+addEventListener('mx-key',loadPriv);
+const q2=k=>k==null?null:k[0]==='a'?BANK.r1[+k.slice(1)]:k[0]==='p'?(PRIV[+k.slice(1)]||PSTUB):BANK.r2[+k.slice(1)];
 const grpOf=k=>{const q=q2(k);return q&&(q.grp||q.cat)};
 function spread(keys){
  /* random order with no two of the same group side by side (when that is possible) */
@@ -534,7 +542,7 @@ function spread(keys){
   out.push(g[pick].pop());prev=pick;left--}
  return out}
 const buildPool=()=>{const u=S.r1.used||{},b=BANK.r2.map((_,i)=>i);
- const main=[...b.filter(i=>!BANK.r2[i].last).map(i=>'b'+i),...BANK.r1.map((_,i)=>i).filter(i=>!u[i]).map(i=>'a'+i)];
+ const main=[...b.filter(i=>!BANK.r2[i].last).map(i=>'b'+i),...PRIV.map((_,i)=>'p'+i),...BANK.r1.map((_,i)=>i).filter(i=>!u[i]).map(i=>'a'+i)];
  return [...spread(main),...b.filter(i=>BANK.r2[i].last).map(i=>'b'+i)]};
 const P2=()=>S.r2.pool||buildPool();
 
@@ -754,7 +762,8 @@ function renderCtl(){
   ${S.r1.played.some(x=>x==null)?'<p class="note">建議三隊都玩完第一回合先開始，咁第一回合未用嘅題目先會加入第二回合。</p>':''}
   <span class="lbl">完場</span>
   <div class="btns"><button class="btn green grow" type="button" data-a="win">${ico('crown')}宣佈冠軍</button>${S.scr==='winner'?`<button class="btn ghost" type="button" data-a="board">返計分板</button>`:''}</div>
-  <p class="note">題庫一共 <b>${BANK.r1.length+BANK.r2.length} 題</b>：第一回合 ${BANK.r1.length} 題，第二回合 ${BANK.r2.length} 題，再加第一回合冇出過嘅。</p>`;
+  <p class="note">題庫一共 <b>${BANK.r1.length+BANK.r2.length+PRIV.length} 題</b>：第一回合 ${BANK.r1.length} 題，第二回合 ${BANK.r2.length+PRIV.length} 題（包括 ${PRIV.length} 張私人相片），再加第一回合冇出過嘅。</p>
+  ${privState==='ok'?'':`<p class="note" style="color:var(--gold-s)"><b>${privState==='loading'?'私人相片載入中…':'私人相片未載入。'}</b>${privState==='loading'?'':' 檢查網絡，喺設定撳「重新輸入 PIN」再試。開始第二回合之前要載入好。'}</p>`}`;
  }
  else if(S.scr==='join'){
   const ps=S.players||[],J=S.join;
@@ -833,6 +842,7 @@ if(!SCREEN){
   if(S.r1.ph==='ready')S.r1.t=T(S.cfg.r1s);
   $('keyNote').textContent=S.names.map((x,i)=>`${x} ${KEYS[i]}`).join('・');$('setup').hidden=true;sync();host({names:S.names})};
  $('newLink').onclick=()=>{let c;do{c=String(1000+Math.floor(Math.random()*9000))}while(c===S.link);S.link=c;linkRemote(c);$('lcode').textContent=c;$('setup').hidden=true;$('howto').hidden=false;sync()};
+ $('rePin').onclick=()=>{try{localStorage.removeItem('missing-pin-ok');localStorage.removeItem('missing-pk')}catch(e){}location.reload()};
  $('resetAll').onclick=()=>{const names=S.names,cfg=S.cfg,link=S.link;S=fresh();S.names=names;S.cfg=cfg;S.link=link;S.r1.t=T(cfg.r1s);$('setup').hidden=true;sync()};
  /* a "become the screen" switch for the second tab */
  $('host').querySelector('.tools').insertAdjacentHTML('beforeend','<button class="ib" id="bBecome" type="button">轉做觀眾畫面</button>');
@@ -844,10 +854,10 @@ if(!SCREEN){
  sync();
  if(S.room)supaInit();
  /* preload images */
- [...BANK.r1,...BANK.r2].forEach(q=>{new Image().src=q.q;new Image().src=q.a});
+ [...BANK.r1,...BANK.r2].forEach(q=>{new Image().src=q.q;new Image().src=q.a});loadPriv();
 }else{
  $('host').remove();$('setup').remove();
- [...BANK.r1,...BANK.r2].forEach(q=>{new Image().src=q.q;new Image().src=q.a});
+ [...BANK.r1,...BANK.r2].forEach(q=>{new Image().src=q.q;new Image().src=q.a});loadPriv();
 }
 addEventListener('hashchange',()=>location.reload());
 }
