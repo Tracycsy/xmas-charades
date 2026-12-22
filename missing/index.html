@@ -33,7 +33,7 @@ button{font:inherit;color:inherit}
 @keyframes twinkle{50%{opacity:.45}}
 .st .ground{position:absolute;left:0;right:0;bottom:0;height:7cqh;pointer-events:none}
 .st .ground svg{width:100%;height:100%}
-.st>*:not(.lights):not(.ground):not(canvas){position:relative;z-index:2}
+.st>*:not(.lights):not(.ground):not(canvas):not(.conf){position:relative;z-index:2}
 .st canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .s-title{margin:0;font:400 11cqh/1 var(--serif);text-shadow:0 .4cqh 0 rgba(0,0,0,.2)}
 .s-title em{font-style:normal;color:var(--gold-s)}
@@ -427,7 +427,7 @@ function stageHTML(){
  }
  if(S.scr==='winner'){
   const top=Math.max(...S.scores),w=n.filter((_,i)=>S.scores[i]===top);
-  return `<div class="win"><svg class="crown"><use href="#i-crown"/></svg><div class="k">${w.length>1?'並列冠軍':'今晚嘅冠軍'}</div><div class="w">${w.map(esc).join(' ＋ ')}</div><div class="row">${n.map((x,i)=>`<span>${esc(x)} <b>${S.scores[i]}</b> 分</span>`).join('')}</div></div><div class="conf">${reduce?'':Array.from({length:60},(_,i)=>`<i style="left:${Math.random()*100}%;background:${['#D4AF37','#F3DC8A','#FFFDF6','#1F7A52'][i%4]};animation-duration:${3+Math.random()*3}s;animation-delay:${-Math.random()*5}s"></i>`).join('')}</div>`;
+  return `<div class="win"><svg class="crown"><use href="#i-crown"/></svg><div class="k">${w.length>1?'並列冠軍':'今晚嘅冠軍'}</div><div class="w">${w.map(esc).join(' ＋ ')}</div><div class="row">${n.map((x,i)=>`<span>${esc(x)} <b>${S.scores[i]}</b> 分</span>`).join('')}</div></div><div class="conf">${reduce?'':Array.from({length:70},(_,i)=>{const r=k=>((Math.sin(i*12.9898+k*78.233)*43758.5453)%1+1)%1;return `<i style="left:${(r(1)*100).toFixed(1)}%;background:${['#D4AF37','#F3DC8A','#FFFDF6','#1F7A52','#D3242C'][i%5]};width:${(1+r(2)*.8).toFixed(2)}cqh;animation-duration:${(3.2+r(3)*3).toFixed(2)}s;animation-delay:${(-r(4)*6).toFixed(2)}s"></i>`}).join('')}</div>`;
  }
  return '';
 }
