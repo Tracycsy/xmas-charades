@@ -171,6 +171,11 @@ body.screen #host{display:none}
 #linkp{background:radial-gradient(110% 85% at 30% 25%,var(--red-b),var(--red) 40%,var(--red-dd))}
 .lkpad button{height:58px;border-radius:16px;border:1.5px solid var(--line);background:rgba(78,7,11,.5);font:900 24px var(--sans);cursor:pointer}
 #lkMsg{min-height:24px;color:var(--gold-s)!important}
+.relink{position:fixed;left:16px;bottom:16px;z-index:22;display:flex;align-items:center;gap:10px;opacity:0;pointer-events:none;transition:opacity .3s}
+.relink.show,.relink.lost{opacity:1;pointer-events:auto}
+.relink button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:rgba(30,4,6,.7);font:800 15px var(--sans);cursor:pointer}
+.relink span{font:900 16px var(--sans);color:var(--gold-s);text-shadow:0 2px 6px rgba(0,0,0,.5)}
+.relink.lost button{background:var(--gold);color:var(--ink);border-color:var(--gold)}
 .wait{position:absolute;left:50%;bottom:9cqh;transform:translateX(-50%);z-index:5;padding:1cqh 2.4cqw;border-radius:99px;background:rgba(0,0,0,.35);font:800 2.4cqh var(--sans);color:var(--champ)}
 </style>
 
@@ -329,6 +334,7 @@ if(!ok)setTimeout(()=>pin.focus(),100);
    <button class="btn gold grow" type="submit">儲存</button>
    <button class="btn ghost" type="button" id="setClose">取消</button>
   </div>
+  <button class="btn ghost" type="button" id="newLink">換新配對碼（舊嘅觀眾畫面會斷線）</button>
   <button class="btn ivory" type="button" id="resetAll">清除分數，由頭玩過</button>
  </form>
 </div>
@@ -416,8 +422,9 @@ function send(m){m={...m,id:Math.random().toString(36).slice(2,10),sentAt:Date.n
  if(ch){try{ch.postMessage(m)}catch(e){}}else{try{localStorage.setItem('missing-xmas-msg',JSON.stringify(m))}catch(e){}}
  if(rch&&rOn){try{rch.send({type:'broadcast',event:'m',payload:m})}catch(e){}}}
 function recv(m){if(!m)return;if(m.id){if(seenMsg.has(m.id))return;seenMsg.add(m.id);if(seenMsg.size>500)seenMsg.clear()}onMsg(m)}
+let lastRx=0;
 function onMsg(m){
- if(SCREEN){
+ if(SCREEN){if(['state','sfx','probe'].includes(m.type))lastRx=Date.now();
   if(m.type==='state'){S=m.S;const off=Date.now()-(m.sentAt||Date.now());for(const k of['r1','r3']){const t=S[k]&&S[k].t;if(t&&t.run)t.end+=off}
    if(!screenOn0){screenOn0=true;linkPanel(false)}drawStage($('stage'),true)}
   else if(m.type==='sfx')sfx(m.n);else if(m.type==='probe')send({type:'pong',t:m.t})}
@@ -533,6 +540,13 @@ if(SCREEN){
  document.body.insertAdjacentHTML('beforeend','<div class="unlock" id="unlock"><div><b>撳一下開始</b><span>會轉做全螢幕同埋開聲。之後畫面會跟住主持人控制台郁。</span></div></div>');
  $('unlock').addEventListener('click',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}$('unlock').remove()});
  document.addEventListener('dblclick',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
+ document.body.insertAdjacentHTML('beforeend','<div class="relink" id="relink"><span id="relinkMsg"></span><button type="button" id="relinkB">重新配對控制台</button></div>');
+ const relink=()=>{try{localStorage.removeItem('missing-link')}catch(e){}if(rch&&sbc){try{sbc.removeChannel(rch)}catch(e){}}rch=null;rOn=false;screenOn0=false;lastRx=0;linkPanel(true,'')};
+ $('relinkB').onclick=relink;
+ let moveT=null;
+ addEventListener('mousemove',()=>{$('relink').classList.add('show');clearTimeout(moveT);moveT=setTimeout(()=>$('relink').classList.remove('show'),3000)});
+ setInterval(()=>{const lost=screenOn0&&Date.now()-lastRx>9000;$('relink').classList.toggle('lost',lost);$('relinkMsg').textContent=lost?'同控制台失去連接':''},1000);
+ addEventListener('keydown',e=>{if(e.key==='p'||e.key==='P'){if(!document.body.classList.contains('locked')&&!e.target.closest('input'))relink()}});
  drawStage($('stage'),true);
  let saved='';try{saved=localStorage.getItem('missing-link')||''}catch(e){}
  if(saved)linkRemote(saved);
@@ -739,6 +753,7 @@ if(!SCREEN){
   S.cfg={r1s:num('c1',90),p1:num('p1',1),p2:num('p2',2),r3s:num('c3',120),p3:num('p3',1)};
   if(S.r1.ph==='ready')S.r1.t=T(S.cfg.r1s);if(S.r3.ph==='ready')S.r3.t=T(S.cfg.r3s);
   $('keyNote').textContent=S.names.map((x,i)=>`${x} ${KEYS[i]}`).join('・');$('setup').hidden=true;sync();host({names:S.names})};
+ $('newLink').onclick=()=>{let c;do{c=String(1000+Math.floor(Math.random()*9000))}while(c===S.link);S.link=c;linkRemote(c);$('lcode').textContent=c;$('setup').hidden=true;$('howto').hidden=false;sync()};
  $('resetAll').onclick=()=>{const names=S.names,cfg=S.cfg,link=S.link;S=fresh();S.names=names;S.cfg=cfg;S.link=link;S.r1.t=T(cfg.r1s);S.r3.t=T(cfg.r3s);$('setup').hidden=true;sync()};
  /* a "become the screen" switch for the second tab */
  $('host').querySelector('.tools').insertAdjacentHTML('beforeend','<button class="ib" id="bBecome" type="button">轉做觀眾畫面</button>');
