@@ -419,7 +419,9 @@ const BANK={
   /* 香港文化 */
   {q:'img/amulet-q.jpg',a:'img/amulet.jpg',ans:'底部「OFFER GOD」字樣',cat:'上環文武廟・文昌帝君平安符'},
   /* placeholder sample */
-  {q:'img/avengers-title.jpg',a:'img/avengers.jpg',ans:'戲名 AVENGERS',cat:'電影海報'}
+  {q:'img/avengers-title.jpg',a:'img/avengers.jpg',ans:'戲名 AVENGERS',cat:'電影海報'},
+  /* always the very last question of the game */
+  {q:'img/chiikawa-q.jpg',a:'img/chiikawa.jpg',ans:'Chiikawa（吉伊卡哇）',cat:'卡通人物',last:true}
  ],
  r3:[
   {base:'img/fire-base.png',full:'img/fire.png',cat:'政府部門標誌',layers:[
@@ -512,7 +514,7 @@ const R1N=5;
 const R1I=team=>BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N);
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
-const buildPool=()=>{const u=S.r1.used||{};return [...BANK.r2.map((_,i)=>'b'+i),...BANK.r1.map((_,i)=>i).filter(i=>!u[i]).map(i=>'a'+i)]};
+const buildPool=()=>{const u=S.r1.used||{},b=BANK.r2.map((_,i)=>i);return [...b.filter(i=>!BANK.r2[i].last).map(i=>'b'+i),...BANK.r1.map((_,i)=>i).filter(i=>!u[i]).map(i=>'a'+i),...b.filter(i=>BANK.r2[i].last).map(i=>'b'+i)]};
 const P2=()=>S.r2.pool||buildPool();
 const q2=k=>k==null?null:k[0]==='a'?BANK.r1[+k.slice(1)]:BANK.r2[+k.slice(1)];
 
