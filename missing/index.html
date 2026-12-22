@@ -498,7 +498,10 @@ let ac=null;
 function tone(f,d,type,v){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.2,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 function bell(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t0=ac.currentTime+.02,out=ac.createGain();out.gain.value=.5;out.connect(ac.destination);
  for(let st=0;st<2;st+=.13)for(const[f,amp,dec]of[[2100,1,7],[5796,.35,15]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t0+st);g.gain.linearRampToValueAtTime(amp*.3,t0+st+.002);g.gain.setTargetAtTime(0,t0+st+.002,1/dec);o.connect(g).connect(out);o.start(t0+st);o.stop(t0+st+.6)}}catch(e){}}
-const SFX={wrong:()=>{[0,.3].forEach((t,i)=>setTimeout(()=>{tone(155,i?.42:.22,'square',.2);tone(160,i?.42:.22,'sawtooth',.1)},t*1000))},ding:()=>{tone(880,.15);setTimeout(()=>tone(1320,.3),90)},thud:()=>tone(170,.22,'triangle',.3),buzz:()=>{tone(523,.12,'square',.18);setTimeout(()=>tone(784,.25,'square',.18),100)},end:bell,tick:()=>tone(700,.08,'square',.07),reveal:()=>{tone(660,.12);setTimeout(()=>tone(990,.12),110);setTimeout(()=>tone(1320,.3),220)},win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.35),i*140))};
+/* correct / wrong clips: short MP3s, preloaded; fall back to the old synth tones if a clip can't play */
+const CLIP={right:new Audio('sfx/right.mp3'),wrong:new Audio('sfx/wrong.mp3')};for(const k in CLIP){CLIP[k].preload='auto';CLIP[k].volume=.8}
+function clip(k,fb){try{const a=CLIP[k];a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>fb())}catch(e){fb()}}
+const SFX={right:()=>clip('right',()=>{tone(880,.15);setTimeout(()=>tone(1320,.3),90)}),wrong:()=>clip('wrong',()=>{tone(155,.22,'square',.2);setTimeout(()=>tone(155,.42,'square',.2),300)}),ding:()=>{tone(880,.15);setTimeout(()=>tone(1320,.3),90)},thud:()=>tone(170,.22,'triangle',.3),buzz:()=>{tone(523,.12,'square',.18);setTimeout(()=>tone(784,.25,'square',.18),100)},end:bell,tick:()=>tone(700,.08,'square',.07),reveal:()=>{tone(660,.12);setTimeout(()=>tone(990,.12),110);setTimeout(()=>tone(1320,.3),220)},win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.35),i*140))};
 function sfx(n){SFX[n]&&SFX[n]()}
 function play(n,x){if(SCREEN)return;if(n==='wrong')wrongFx(x);if(screenOn())send({type:'sfx',n,x});else sfx(n)}
 /* wrong answer: red flash, shake and a big ✗ stamp over the stage; the picture itself is not touched */
@@ -705,7 +708,7 @@ function r1Start(team){const r=S.r1;Object.assign(r,{team,pos:0,got:0,ph:'ready'
 const r1Seen=()=>{const r=S.r1,i=R1I(r.team)[r.pos];if(i!=null&&!r.used[i])r.used[i]='seen'};
 function r1Go(){const r=S.r1;if(r.ph==='ready'){r.ph='play';r1Seen();startT(r.t);play('ding')}else if(r.ph==='play'||r.ph==='reveal'){r.t.run?pauseT(r.t):startT(r.t)}sync()}
 function r1Next(){const r=S.r1;r.pos++;r.miss=false;if(r.pos>=R1Q(r.team).length){r1End();return}r.ph='play';r1Seen();sync()}
-function r1Right(){const r=S.r1;if(r.ph!=='play')return;r.used[R1I(r.team)[r.pos]]='ok';S.scores[r.team]+=S.cfg.p1;r.got++;r.ph='reveal';r.miss=false;play('ding');sync();clearTimeout(busy);busy=setTimeout(r1Next,2200)}
+function r1Right(){const r=S.r1;if(r.ph!=='play')return;r.used[R1I(r.team)[r.pos]]='ok';S.scores[r.team]+=S.cfg.p1;r.got++;r.ph='reveal';r.miss=false;play('right');sync();clearTimeout(busy);busy=setTimeout(r1Next,2200)}
 function r1Show(){const r=S.r1;if(r.ph!=='play')return;r.used[R1I(r.team)[r.pos]]='shown';r.ph='reveal';r.miss=true;play('reveal');sync();clearTimeout(busy);busy=setTimeout(r1Next,2600)}
 function r1End(){const r=S.r1;clearTimeout(busy);pauseT(r.t);r.ph='done';r.played[r.team]=r.got;play('end');sync()}
 
@@ -715,7 +718,7 @@ function hitKey(k){
  if(k===' '){if(S.scr==='r1')r1Go();else if(S.scr==='r3')r3Go();return}
  const i=KEYS.indexOf(k);if(i<0||S.scr!=='r2')return;const r=S.r2;
  if(r.ph!=='open'||r.out.includes(i))return;r.buzz=i;r.bname='';r.ph='buzzed';play('buzz');sync();if(S.room)host({winner:{team:i,name:'',q:r.qkey}})}
-function r2Right(){const r=S.r2;if(r.ph!=='buzzed')return;S.scores[r.buzz]+=S.cfg.p2;r.win=r.buzz;r.ph='reveal';play('ding');r.done[r.qi]=1;sync();r2Remote()}
+function r2Right(){const r=S.r2;if(r.ph!=='buzzed')return;S.scores[r.buzz]+=S.cfg.p2;r.win=r.buzz;r.ph='reveal';play('right');r.done[r.qi]=1;sync();r2Remote()}
 function r2Wrong(){const r=S.r2;if(r.ph!=='buzzed')return;const wn=S.names[r.buzz];r.out.push(r.buzz);r.buzz=-1;play('wrong',wn);r.ph=r.out.length>=3?'reveal':'open';if(r.ph==='reveal'){r.win=-1;r.done[r.qi]=1}r.bname='';sync();r2Remote()}
 function r2Show(){const r=S.r2;r.win=-1;r.buzz=-1;r.ph='reveal';r.done[r.qi]=1;play('reveal');sync();r2Remote()}
 function r2Go(i){const r=S.r2;Object.assign(r,{qi:i,ph:'open',buzz:-1,out:[],win:-1,bname:''});sync();r2Remote()}
