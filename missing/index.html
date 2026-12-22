@@ -226,6 +226,45 @@ input:focus{outline:none;border-color:var(--gold)}
 .help ol{margin:6px 0 0;padding-left:22px;font-size:15px;font-weight:700;color:var(--champ)}
 </style>
 
+<style>
+body.locked #host,body.locked #wrap{visibility:hidden}
+#gate{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:20px;background:radial-gradient(110% 85% at 30% 25%,var(--red-b),var(--red) 40%,var(--red-dd))}
+body.locked #gate{display:grid}
+#gate form{width:min(360px,100%);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+#gate h1{margin:0;font:900 30px/1.2 var(--sans)}
+#gate p{margin:0;color:var(--champ);font-weight:800}
+#gate input{width:200px;text-align:center;letter-spacing:.5em;font:900 30px var(--sans);color:var(--ink);background:var(--ivory);border:3px solid transparent;border-radius:16px;padding:10px 0 10px .5em;min-height:60px}
+#gate input:focus{outline:none;border-color:var(--gold)}
+#gate .pad{display:grid;grid-template-columns:repeat(3,72px);gap:10px}
+#gate .pad button{height:60px;border-radius:16px;border:1.5px solid var(--line);background:rgba(78,7,11,.45);font:900 24px var(--sans);cursor:pointer}
+#gate .err{min-height:22px;color:var(--gold-s)}
+#gate.shake form{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-12px)}75%{transform:translateX(10px)}}
+</style>
+<div id="gate"><form id="gateF" autocomplete="off"><h1>唔見咗咩？</h1><p>主持人專用，請輸入 PIN</p>
+<input id="pin" type="password" inputmode="numeric" maxlength="4" aria-label="PIN">
+<div class="pad">${''}</div><p class="err" id="pinErr"></p></form></div>
+<script>
+{
+const H='6ecf763ff6e7cef7b47e6611e1bf76fe2608a2e32a97b2d88b083ae1d8d02c82',OK='missing-pin-ok';
+let ok=false;try{ok=localStorage.getItem(OK)===H}catch(e){}
+if(!ok)document.body.classList.add('locked');
+const pad=document.querySelector('#gate .pad');
+pad.innerHTML=[1,2,3,4,5,6,7,8,9,'清',0,'⌫'].map(k=>`<button type="button" data-k="${k}">${k}</button>`).join('');
+const pin=document.getElementById('pin');
+async function check(){
+ if(pin.value.length<4)return;
+ let h='';try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pin.value));h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){}
+ if(h===H){try{localStorage.setItem(OK,H)}catch(e){}document.body.classList.remove('locked')}
+ else{pin.value='';document.getElementById('pinErr').textContent='PIN 唔啱，再試一次';const g=document.getElementById('gate');g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake')}
+}
+pad.addEventListener('click',e=>{const k=e.target.dataset.k;if(k==null)return;if(k==='清')pin.value='';else if(k==='⌫')pin.value=pin.value.slice(0,-1);else if(pin.value.length<4)pin.value+=k;check()});
+pin.addEventListener('input',()=>{pin.value=pin.value.replace(/\D/g,'').slice(0,4);check()});
+document.getElementById('gateF').addEventListener('submit',e=>{e.preventDefault();check()});
+addEventListener('storage',e=>{if(e.key===OK&&e.newValue===H)document.body.classList.remove('locked')});
+if(!ok)setTimeout(()=>pin.focus(),100);
+}
+</script>
 <div class="stagewrap" id="wrap"><div class="st" id="stage"></div></div>
 
 <div id="host">
@@ -470,7 +509,7 @@ if(SCREEN){
  send({type:'hello'});setInterval(()=>send({type:'ping'}),2000);setTimeout(()=>{if(!got)send({type:'hello'})},1500);
  let lastLeft={};
  setInterval(()=>{tickRings();for(const k of['r1','r3']){if(S.scr!==k)continue;const t=S[k].t;if(!t.run)continue;const l=Math.ceil(tLeft(t));if(l!==lastLeft[k]){lastLeft[k]=l;if(l<=5&&l>0)sfx('tick')}}},200);
- addEventListener('keydown',e=>{const k=e.key.toUpperCase();if(KEYS.includes(k)||k===' '){e.preventDefault();send({type:'key',k})}});
+ addEventListener('keydown',e=>{if(document.body.classList.contains('locked'))return;const k=e.key.toUpperCase();if(KEYS.includes(k)||k===' '){e.preventDefault();send({type:'key',k})}});
 }
 
 /* ================= HOST window ================= */
@@ -638,7 +677,7 @@ if(!SCREEN){
     r3s:r3Start,r3go:r3Go,r3pick:()=>{S.r3.pick=i;renderCtl()},r3give:()=>r3Give(S.r3.pick,i),r3all:r3All,r3next:()=>{r3Load(S.r3.pi+1);sync()},
     win:()=>{go('winner');play('win')},join:()=>openRoom(false),newroom:()=>openRoom(true),mode:()=>setMode(b.dataset.m),lock:()=>setLock(!S.join.locked),draw:drawTeams,mv:()=>movePlayer(b.dataset.id,i),board:()=>go('board'),
     up:()=>{S.scores[i]++;sync()},dn:()=>{S.scores[i]=Math.max(0,S.scores[i]-1);sync()}}[a]||(()=>{}))()});
- addEventListener('keydown',e=>{if(e.target.closest('input')||!$('setup').hidden)return;const k=e.key.toUpperCase();
+ addEventListener('keydown',e=>{if(e.target.closest('input')||!$('setup').hidden||document.body.classList.contains('locked'))return;const k=e.key.toUpperCase();
   if(k===' '){e.preventDefault();hitKey(' ')}else if(k==='ENTER'&&S.scr==='r1'){e.preventDefault();r1Right()}else if(KEYS.includes(k))hitKey(k)});
  $('keyNote').textContent=S.names.map((x,i)=>`${x} ${KEYS[i]}`).join('・');
  $('bBoard').onclick=()=>go('board');
