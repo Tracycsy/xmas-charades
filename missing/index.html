@@ -46,6 +46,13 @@ button{font:inherit;color:inherit}
 .st .ground svg{width:100%;height:100%}
 .st>*:not(.lights):not(.ground):not(canvas):not(.conf){position:relative;z-index:2}
 .st canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.mvpstar{font-size:12cqh;line-height:1;color:var(--gold);text-shadow:0 0 4cqh rgba(243,220,138,.7)}
+.mvpw .w{font-size:10cqh}.mvpw .mvpstar{font-size:8cqh}.mvpw{gap:1.2cqh}
+.mvpsub{font:800 3.6cqh var(--sans);color:var(--champ);margin-top:1cqh}
+.mvpl{list-style:none;margin:3cqh auto 0;padding:0;display:grid;gap:1cqh;width:min(70cqw,110cqh)}
+.mvpl li{display:grid;grid-template-columns:5cqh 4.5cqh 1fr auto auto;align-items:center;gap:1.6cqw;padding:1cqh 2cqw;border-radius:1.6cqh;background:rgba(78,7,11,.45);font:800 3.2cqh var(--sans);color:var(--ivory)}
+.mvpl li:first-child{background:var(--gold);color:var(--red-dd)}
+.mvpl .rk{font-weight:900;text-align:center}.mvpl img{width:4.5cqh}.mvpl b{text-align:left}.mvpl .tm{opacity:.75;font-size:2.6cqh}.mvpl .pt{font-weight:900}
 .s-title{margin:0;font:400 9cqh/1.05 var(--serif);text-shadow:0 .4cqh 0 rgba(0,0,0,.2)}
 .s-title em{font-style:normal;color:var(--gold-s)}
 .s-sub{font:800 4.2cqh var(--sans);color:var(--champ);margin-top:1cqh}
@@ -443,13 +450,13 @@ if(SCREEN)document.body.classList.add('screen');
 
 /* ================= state ================= */
 const T=s=>({left:s,end:0,run:false,tot:s});
-const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],cfg:{r1s:120,p1:1,p2:2,v:3},
+const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],mvp:{},cfg:{r1s:120,p1:1,p2:2,v:3},
  scr:'board',fx:0,room:null,players:[],join:{mode:'pick',locked:false,drawAt:0,order:[]},
  r1:{team:0,list:[],pos:0,got:0,ph:'ready',t:T(120),played:[null,null,null],used:{}},
  r2:{qi:0,ph:'open',buzz:-1,out:[],done:[],qkey:'',bname:'',pool:null},
  r3:{pi:0,shown:[],who:[],ph:'ready',t:T(120),done:[]}});
 let S=fresh();
-function load(d){if(d&&Array.isArray(d.names)){S=Object.assign(fresh(),d);if((S.cfg.v||0)<3){S.cfg.r1s=120;S.cfg.v=3;if(S.r1.ph==='ready')S.r1.t=T(120)}S.r1.used=S.r1.used||{};if(S.scr==='r3')S.scr='board';for(const k of['r1','r3'])if(S[k].t.run){S[k].t.left=Math.max(0,tLeft(S[k].t));S[k].t.run=false}}}
+function load(d){if(d&&Array.isArray(d.names)){S=Object.assign(fresh(),d);if((S.cfg.v||0)<3){S.cfg.r1s=120;S.cfg.v=3;if(S.r1.ph==='ready')S.r1.t=T(120)}S.r1.used=S.r1.used||{};S.mvp=S.mvp||{};if(S.scr==='r3')S.scr='board';for(const k of['r1','r3'])if(S[k].t.run){S[k].t.left=Math.max(0,tLeft(S[k].t));S[k].t.run=false}}}
 if(!SCREEN){
  const hot=window.claude?.hot;
  let d=null;try{d=JSON.parse(localStorage.getItem(STORE)||'null')}catch(e){}
@@ -520,7 +527,7 @@ const R1I=team=>BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N);
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
 /* friends' photos live encrypted in p/*.bin; the key comes from Supabase only after the PIN is checked */
-const BUILD='20261223c';
+const BUILD='20261223d';
 const PRIV=[];let privState='none';const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const PSTUB={q:BLANK,a:BLANK,ans:'（私人相片未載入）',ask:'相片載入中…',grp:'party',stub:true};
 async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e){}if(!k||privState==='loading'||privState==='ok')return;privState='loading';
@@ -599,12 +606,21 @@ function stageHTML(){
   <div class="side"><h3>唔見咗 ${p.layers.length} 樣嘢</h3>${p.layers.map((l,i)=>{const k=r.shown.indexOf(i);if(k<0)return `<div class="slot"><span class="q">？</span></div>`;const w=r.who[k];
    return w>=0?`<div class="slot got"><span>${esc(l.ans)}</span><small><img src="${bub(w)}" alt="">${esc(n[w])} +${S.cfg.p3}</small></div>`:`<div class="slot miss"><span>${esc(l.ans)}</span><small>冇人估中</small></div>`}).join('')}</div></div>`;
  }
+ if(S.scr==='mvp'){
+  const rk=mvpRank(),best=rk.filter(m=>rk[0]&&m.right===rk[0].right&&m.wrong===rk[0].wrong);
+  const conf=reduce?'':Array.from({length:70},(_,i)=>{const r=k=>((Math.sin(i*12.9898+k*78.233)*43758.5453)%1+1)%1;return `<i style="left:${(r(1)*100).toFixed(1)}%;background:${['#D4AF37','#F3DC8A','#FFFDF6','#1F7A52','#D3242C'][i%5]};width:${(1+r(2)*.8).toFixed(2)}cqh;animation-duration:${(3.2+r(3)*3).toFixed(2)}s;animation-delay:${(-r(4)*6).toFixed(2)}s"></i>`}).join('');
+  if(!rk.length)return `<div class="win"><div class="k">今晚 MVP</div><div class="w" style="font-size:9cqh">未有人用手機答啱</div></div>`;
+  return `<div class="win mvpw"><div class="mvpstar">★</div><div class="k">${best.length>1?'今晚並列 MVP':'今晚嘅 MVP'}</div><div class="w">${best.map(m=>esc(m.name)).join(' ＋ ')}</div>
+  <div class="mvpsub">${[...new Set(best.map(m=>S.names[m.team]))].map(esc).join('・')}・第二回合答啱 ${best[0].right} 題</div>
+  <ol class="mvpl">${rk.slice(0,5).map((m,i)=>`<li><span class="rk">${i+1}</span><img src="${bub(m.team)}" alt=""><b>${esc(m.name)}</b><span class="tm">${esc(S.names[m.team])}</span><span class="pt">${m.right} 題</span></li>`).join('')}</ol></div><div class="conf">${conf}</div>`;
+ }
  if(S.scr==='winner'){
   const top=Math.max(...S.scores),w=n.filter((_,i)=>S.scores[i]===top);
   return `<div class="win"><svg class="crown"><use href="#i-crown"/></svg><div class="k">${w.length>1?'並列冠軍':'今晚嘅冠軍'}</div><div class="w">${w.map(esc).join(' ＋ ')}</div><div class="row">${n.map((x,i)=>`<span>${esc(x)} <b>${S.scores[i]}</b> 分</span>`).join('')}</div></div><div class="conf">${reduce?'':Array.from({length:70},(_,i)=>{const r=k=>((Math.sin(i*12.9898+k*78.233)*43758.5453)%1+1)%1;return `<i style="left:${(r(1)*100).toFixed(1)}%;background:${['#D4AF37','#F3DC8A','#FFFDF6','#1F7A52','#D3242C'][i%5]};width:${(1+r(2)*.8).toFixed(2)}cqh;animation-duration:${(3.2+r(3)*3).toFixed(2)}s;animation-delay:${(-r(4)*6).toFixed(2)}s"></i>`}).join('')}</div>`;
  }
  return '';
 }
+const mvpRank=()=>Object.values(S.mvp||{}).filter(m=>m.right>0).sort((a,b)=>b.right-a.right||a.wrong-b.wrong);
 let lastKey={};
 const seen=new Set();let seenDraw=null;const qrCache={};
 function qrImg(url){if(!url)return '';if(!window.qrcode)return `<div style="font:800 2.4cqh var(--sans);overflow-wrap:anywhere">${esc(url)}</div>`;
@@ -694,7 +710,7 @@ function fetchPlayers(){clearTimeout(fpT);fpT=setTimeout(async()=>{if(!sb)return
  if(data&&JSON.stringify(data)!==JSON.stringify(S.players)){S.players=data;sync()}},120)}
 async function pollRoom(){if(!sb)return;const {data}=await sb.from('mx_rooms').select('*').eq('room',S.room.code).maybeSingle();if(data)onRoom(data)}
 function onRoom(row){const r=S.r2,w=row&&row.buzz_winner;
- if(S.scr==='r2'&&r.ph==='open'&&w&&w.q===r.qkey&&w.name&&!r.out.includes(w.team)){r.buzz=w.team;r.bname=w.name;r.ph='buzzed';play('buzz');sync()}}
+ if(S.scr==='r2'&&r.ph==='open'&&w&&w.q===r.qkey&&w.name&&!r.out.includes(w.team)){r.buzz=w.team;r.bname=w.name;r.bid=w.id||null;r.ph='buzzed';play('buzz');sync()}}
 async function host(patch){if(!sb||!S.room)return;const {error}=await sb.rpc('mx_host',{p_room:S.room.code,p_key:S.room.key,p_patch:patch});if(error)console.warn(error)}
 async function assign(list){if(!sb)return;await sb.rpc('mx_host_assign',{p_room:S.room.code,p_key:S.room.key,p_assign:list});fetchPlayers()}
 async function openRoom(fresh){
@@ -731,11 +747,12 @@ function r2Start(){const r=S.r2;if(!r.pool||(r.qi===0&&!r.done.some(Boolean)&&r.
 function hitKey(k){
  if(k===' '){if(S.scr==='r1')r1Go();else if(S.scr==='r3')r3Go();return}
  const i=KEYS.indexOf(k);if(i<0||S.scr!=='r2')return;const r=S.r2;
- if(r.ph!=='open'||r.out.includes(i))return;r.buzz=i;r.bname='';r.ph='buzzed';play('buzz');sync();if(S.room)host({winner:{team:i,name:'',q:r.qkey}})}
-function r2Right(){const r=S.r2;if(r.ph!=='buzzed')return;S.scores[r.buzz]+=S.cfg.p2;r.win=r.buzz;r.ph='reveal';play('right');r.done[r.qi]=1;sync();r2Remote()}
-function r2Wrong(){const r=S.r2;if(r.ph!=='buzzed')return;const wn=S.names[r.buzz];r.out.push(r.buzz);r.buzz=-1;play('wrong',wn);r.ph=r.out.length>=3?'reveal':'open';if(r.ph==='reveal'){r.win=-1;r.done[r.qi]=1}r.bname='';sync();r2Remote()}
+ if(r.ph!=='open'||r.out.includes(i))return;r.buzz=i;r.bname='';r.bid=null;r.ph='buzzed';play('buzz');sync();if(S.room)host({winner:{team:i,name:'',q:r.qkey}})}
+function mvpAdd(k){const r=S.r2;if(!r.bid)return;const m=S.mvp[r.bid]||(S.mvp[r.bid]={name:r.bname,team:r.buzz,right:0,wrong:0});m.name=r.bname||m.name;m.team=r.buzz;m[k]++}
+function r2Right(){const r=S.r2;if(r.ph!=='buzzed')return;mvpAdd('right');S.scores[r.buzz]+=S.cfg.p2;r.win=r.buzz;r.ph='reveal';play('right');r.done[r.qi]=1;sync();r2Remote()}
+function r2Wrong(){const r=S.r2;if(r.ph!=='buzzed')return;mvpAdd('wrong');const wn=S.names[r.buzz];r.out.push(r.buzz);r.buzz=-1;play('wrong',wn);r.ph=r.out.length>=3?'reveal':'open';if(r.ph==='reveal'){r.win=-1;r.done[r.qi]=1}r.bname='';r.bid=null;sync();r2Remote()}
 function r2Show(){const r=S.r2;r.win=-1;r.buzz=-1;r.ph='reveal';r.done[r.qi]=1;play('reveal');sync();r2Remote()}
-function r2Go(i){const r=S.r2;Object.assign(r,{qi:i,ph:'open',buzz:-1,out:[],win:-1,bname:''});sync();r2Remote()}
+function r2Go(i){const r=S.r2;Object.assign(r,{qi:i,ph:'open',buzz:-1,out:[],win:-1,bname:'',bid:null});sync();r2Remote()}
 
 /* round 3 */
 function r3Load(i){const r=S.r3;Object.assign(r,{pi:i,shown:[],who:[],ph:'ready',t:T(S.cfg.r3s),pick:-1});}
@@ -761,8 +778,8 @@ function teamBtns(fn,label){return S.names.map((x,i)=>`<button class="btn gold g
 function ansBox(txt,src,small){return `<div class="answer"><div class="txt"><small>${small||'答案（只有你見到）'}</small><b>${esc(txt)}</b></div><img src="${src}" alt="原圖"></div>`}
 function renderCtl(){
  const c=$('ctl'),n=S.names;let h='';
- if(S.scr==='board'||S.scr==='winner'){
-  h=`<h2>揀回合<small>${S.scr==='winner'?'冠軍畫面播緊。':'計分板而家喺投影幕上面。'}</small></h2>
+ if(S.scr==='board'||S.scr==='winner'||S.scr==='mvp'){
+  h=`<h2>揀回合<small>${S.scr==='winner'?'冠軍畫面播緊。':S.scr==='mvp'?'MVP 畫面播緊。':'計分板而家喺投影幕上面。'}</small></h2>
   <span class="lbl">手機搶答（可選）</span>
   <div class="btns"><button class="btn ivory grow" type="button" data-a="join">${S.room?`返去加入畫面・房間 ${esc(S.room.code)}・${(S.players||[]).length} 人`:'開放手機加入'}</button></div>
   <span class="lbl">第一回合・熱身（每隊 ${R1N} 題、${S.cfg.r1s} 秒，輪流玩）</span>
@@ -771,7 +788,7 @@ function renderCtl(){
   <div class="btns"><button class="btn gold grow" type="button" data-a="r2s">${S.r2.pool&&(S.r2.qi>0||S.r2.done.some(Boolean))?`繼續第二回合（第 ${S.r2.qi+1} / ${S.r2.pool.length} 題）`:`開始第二回合（${buildPool().length} 題，搶到題目用晒為止）`}</button></div>
   ${S.r1.played.some(x=>x==null)?'<p class="note">建議三隊都玩完第一回合先開始，咁第一回合未用嘅題目先會加入第二回合。</p>':''}
   <span class="lbl">完場</span>
-  <div class="btns"><button class="btn green grow" type="button" data-a="win">${ico('crown')}宣佈冠軍</button>${S.scr==='winner'?`<button class="btn ghost" type="button" data-a="board">返計分板</button>`:''}</div>
+  <div class="btns"><button class="btn green grow" type="button" data-a="win">${ico('crown')}宣佈冠軍</button><button class="btn gold grow" type="button" data-a="mvp">★ 宣佈 MVP</button>${S.scr==='winner'||S.scr==='mvp'?`<button class="btn ghost" type="button" data-a="board">返計分板</button>`:''}</div>
   <p class="note">題庫一共 <b>${BANK.r1.length+BANK.r2.length+PRIV.length} 題</b>：第一回合 ${BANK.r1.length} 題，第二回合 ${BANK.r2.length+PRIV.length} 題（包括 ${PRIV.length} 張私人相片），再加第一回合冇出過嘅。</p>
   ${privState==='ok'?'':`<p class="note" style="color:var(--gold-s)"><b>${privState==='loading'?'私人相片載入中…':'私人相片未載入。'}</b>${privState==='loading'?'':' 檢查網絡，喺設定撳「重新輸入 PIN」再試。開始第二回合之前要載入好。'}</p>`}`;
  }
@@ -810,7 +827,7 @@ function renderCtl(){
    if(r.ph==='open')h+=`<span class="lbl">${S.room?'等緊手機搶答。':''}有人大聲叫咗？幫佢撳：</span><div class="btns">${teamBtns('r2buzz',' 搶到')}</div>`;
    h+=`<div class="btns">${r.ph!=='reveal'?`<button class="btn ghost grow" type="button" data-a="r2show">${ico('eye')}揭曉（唔計分）</button>`:''}${last?`<button class="btn ${r.ph==='reveal'?'green':'ghost'} grow" type="button" data-a="win">${ico('crown')}最後一題・宣佈冠軍</button>`:`<button class="btn ${r.ph==='reveal'?'gold':'ghost'} grow" type="button" data-a="r2next">${ico('next')}下一題</button>`}</div>`;
   }
-  h+=`<span class="lbl">題目清單</span><ul class="list">${pool.map(k=>q2(k)).map((x,i)=>`<li class="${i===r.qi?'cur':''} ${r.done[i]&&i!==r.qi?'used':''}"><img src="${x.q}" alt="">${i+1}. ${esc(x.ans)}${pool[i][0]==='a'?' <small style="color:var(--champ)">（第一回合剩低）</small>':''}<button class="ib" style="margin-left:auto;min-height:36px" type="button" data-a="r2go" data-i="${i}">跳去</button></li>`).join('')}</ul>
+  h+=`${mvpRank().length?`<span class="lbl">MVP 榜（用手機答啱嘅題數）</span><p class="note">${mvpRank().slice(0,5).map((m,i)=>`${i+1}. ${esc(m.name)}（${esc(S.names[m.team])}）${m.right} 題`).join('<br>')}</p>`:''}<span class="lbl">題目清單</span><ul class="list">${pool.map(k=>q2(k)).map((x,i)=>`<li class="${i===r.qi?'cur':''} ${r.done[i]&&i!==r.qi?'used':''}"><img src="${x.q}" alt="">${i+1}. ${esc(x.ans)}${pool[i][0]==='a'?' <small style="color:var(--champ)">（第一回合剩低）</small>':''}<button class="ib" style="margin-left:auto;min-height:36px" type="button" data-a="r2go" data-i="${i}">跳去</button></li>`).join('')}</ul>
   <div class="btns"><button class="btn ghost grow" type="button" data-a="board">${ico('home')}返計分板</button></div>`;
  }
  else if(S.scr==='r3'){
@@ -835,7 +852,7 @@ if(!SCREEN){
   ({r1:()=>r1Start(i),r1go:r1Go,r1ok:r1Right,r1show:r1Show,r1end:r1End,
     r2s:r2Start,r2ok:r2Right,r2no:r2Wrong,r2show:r2Show,r2next:()=>r2Go(S.r2.qi+1),r2go:()=>r2Go(i),r2buzz:()=>hitKey(KEYS[i]),
     r3s:r3Start,r3go:r3Go,r3pick:()=>{S.r3.pick=i;renderCtl()},r3give:()=>r3Give(S.r3.pick,i),r3all:r3All,r3next:()=>{r3Load(S.r3.pi+1);sync()},
-    win:()=>{go('winner');play('win')},join:()=>openRoom(false),newroom:()=>openRoom(true),mode:()=>setMode(b.dataset.m),lock:()=>setLock(!S.join.locked),draw:drawTeams,mv:()=>movePlayer(b.dataset.id,i),board:()=>go('board'),
+    win:()=>{go('winner');play('win')},mvp:()=>{go('mvp');play('win')},join:()=>openRoom(false),newroom:()=>openRoom(true),mode:()=>setMode(b.dataset.m),lock:()=>setLock(!S.join.locked),draw:drawTeams,mv:()=>movePlayer(b.dataset.id,i),board:()=>go('board'),
     up:()=>{S.scores[i]++;sync()},dn:()=>{S.scores[i]=Math.max(0,S.scores[i]-1);sync()}}[a]||(()=>{}))()});
  addEventListener('keydown',e=>{if(e.target.closest('input')||!$('setup').hidden||document.body.classList.contains('locked'))return;const k=e.key.toUpperCase();
   if(k===' '){e.preventDefault();hitKey(' ')}else if(k==='ENTER'&&S.scr==='r1'){e.preventDefault();r1Right()}else if(KEYS.includes(k))hitKey(k)});
