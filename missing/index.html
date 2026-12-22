@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>唔見咗咩？聖誕問答</title>
+<title>今晚食飯 Christmas Party 2026・估下乜野唔見左</title>
 <meta name="claude:search" content="A Christmas party picture quiz in Cantonese called Something's Missing. Teams look at a logo or poster with something erased and guess what is missing, across a timed round, a buzzer round and a layer-by-layer reveal round. The host controls the game from one window while a second window shows the red-and-gold Christmas stage on a projector.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
@@ -46,9 +46,9 @@ button{font:inherit;color:inherit}
 .st .ground svg{width:100%;height:100%}
 .st>*:not(.lights):not(.ground):not(canvas):not(.conf){position:relative;z-index:2}
 .st canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-.s-title{margin:0;font:400 11cqh/1 var(--serif);text-shadow:0 .4cqh 0 rgba(0,0,0,.2)}
+.s-title{margin:0;font:400 9cqh/1.05 var(--serif);text-shadow:0 .4cqh 0 rgba(0,0,0,.2)}
 .s-title em{font-style:normal;color:var(--gold-s)}
-.s-sub{font:800 3.2cqh var(--sans);color:var(--champ);margin-top:1cqh}
+.s-sub{font:800 4.2cqh var(--sans);color:var(--champ);margin-top:1cqh}
 .teams{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.4cqw;padding-top:6cqh}
 .tag{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1cqh;padding:8cqh 2cqw 3cqh;border-radius:3.4cqh;background:linear-gradient(180deg,var(--ivory),var(--champ));color:var(--ink);box-shadow:0 1.6cqh 0 rgba(78,7,11,.35),0 3cqh 6cqh rgba(0,0,0,.3);animation:rise .6s var(--ease) both}
 .tag:nth-child(2){animation-delay:.08s}.tag:nth-child(3){animation-delay:.16s}
@@ -273,7 +273,7 @@ body.locked #gate{display:grid}
 #gate.shake form{animation:shake .4s}
 @keyframes shake{25%{transform:translateX(-12px)}75%{transform:translateX(10px)}}
 </style>
-<div id="gate"><form id="gateF" autocomplete="off"><h1>唔見咗咩？</h1><p>主持人專用，請輸入 PIN</p>
+<div id="gate"><form id="gateF" autocomplete="off"><h1>今晚食飯 Christmas Party 2026</h1><p>主持人專用，請輸入 PIN</p>
 <input id="pin" type="password" inputmode="numeric" maxlength="4" aria-label="PIN">
 <div class="pad">${''}</div><p class="err" id="pinErr"></p></form></div>
 <script>
@@ -304,7 +304,7 @@ if(!ok)setTimeout(()=>pin.focus(),100);
 
 <div id="host">
  <div class="hbar">
-  <h1>唔見咗咩？<small>主持人控制台・Something's Missing</small></h1>
+  <h1>今晚食飯 Christmas Party 2026<small>主持人控制台・估下乜野唔見左</small></h1>
   <div class="tools">
    <span class="dot" id="conn"><i></i><span>觀眾畫面未連接</span></span>
    <span class="dot" id="lcodeW" hidden>配對碼 <b id="lcode" style="font-size:20px;color:var(--gold-s);letter-spacing:.12em"></b></span>
@@ -520,7 +520,7 @@ const R1I=team=>BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N);
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
 /* friends' photos live encrypted in p/*.bin; the key comes from Supabase only after the PIN is checked */
-const BUILD='20261223b';
+const BUILD='20261223c';
 const PRIV=[];let privState='none';const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const PSTUB={q:BLANK,a:BLANK,ans:'（私人相片未載入）',ask:'相片載入中…',grp:'party',stub:true};
 async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e){}if(!k||privState==='loading'||privState==='ok')return;privState='loading';
@@ -560,7 +560,7 @@ function stageHTML(){
  const n=S.names;
  if(S.scr==='board'){
   const top=Math.max(...S.scores);
-  return `<div><h1 class="s-title">唔見咗<em>咩</em>？</h1><div class="s-sub">睇真啲，邊樣嘢唔見咗？・Something's Missing</div></div>
+  return `<div><h1 class="s-title">今晚食飯 <em>Christmas Party</em> 2026</h1><div class="s-sub">估下乜野唔見左</div></div>
   <div class="teams">${n.map((x,i)=>`<div class="tag${top>0&&S.scores[i]===top?' lead':''}"><img class="hang" src="${bub(i)}" alt="">${top>0&&S.scores[i]===top?'<span class="crownb">領先</span>':''}<h2>${esc(x)}</h2><div class="scn">${S.scores[i]}</div><div class="u">分</div></div>`).join('')}</div>`;
  }
  if(S.scr==='join'){

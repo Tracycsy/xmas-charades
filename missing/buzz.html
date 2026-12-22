@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#7A0C12">
-<title>唔見咗咩？搶答掣</title>
+<title>今晚食飯 Christmas Party 2026・搶答掣</title>
 <meta name="claude:search" content="The phone buzzer for a Cantonese Christmas picture quiz. Players scan a QR code, type a nickname, join a team, then press one big buzzer button during the buzzer round. Red and gold Christmas styling.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
@@ -80,7 +80,7 @@ const loadMe=()=>{try{return JSON.parse(localStorage.getItem(meKey())||'null')}c
 const saveMe=()=>{try{localStorage.setItem(meKey(),JSON.stringify({id:me.id,name:me.name}))}catch(e){}};
 
 function codeScreen(msg){
- app.innerHTML=`<div><h1>唔見咗<em>咩</em>？</h1><div class="sub">手機搶答掣</div></div>
+ app.innerHTML=`<div><h1>今晚食飯 <em>Christmas Party</em> 2026</h1><div class="sub">估下乜野唔見左・手機搶答掣</div></div>
  <form class="card" id="f"><h2>輸入房間號碼</h2><label>大螢幕上面嗰四個英文字母<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="例如 ABCD"></label><p class="err">${esc(msg||'')}</p><button class="btn gold" type="submit">下一步</button></form>`;
  $('f').onsubmit=e=>{e.preventDefault();const c=$('code').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4)return;room=c;history.replaceState(null,'','?r='+c);start()};
 }
@@ -120,7 +120,7 @@ function joinScreen(){
  if(R.locked&&!me){app.innerHTML=`<div class="wait"><img src="${bub(null)}" alt=""><b>隊伍已經鎖定</b><p>請搵主持人幫你加入。</p></div>`;return}
  const prevName=me?me.name:(loadMe()||{}).name||'';
  if(pickTeam==null&&me)pickTeam=me.team;
- app.innerHTML=`<div><h1>唔見咗<em>咩</em>？</h1><div class="sub">房間 ${esc(room)}・手機搶答掣</div></div>
+ app.innerHTML=`<div><h1>今晚食飯 <em>Christmas Party</em> 2026</h1><div class="sub">估下乜野唔見左・房間 ${esc(room)}</div></div>
  <form class="card" id="f"><h2>${me?'改名或者換隊':'加入遊戲'}</h2>
  <label>你嘅名（最多 12 個字）<input id="nm" maxlength="12" autocomplete="nickname" value="${esc(prevName)}" placeholder="例如 阿明"></label>
  ${pick&&!R.locked?`<div class="teams">${names.map((x,i)=>`<button type="button" class="team${pickTeam===i?' on':''}" data-t="${i}"><img src="${bub(i)}" alt=""><span>${esc(x)}</span>${pickTeam===i?'<small>已揀</small>':''}</button>`).join('')}</div>`:`<p style="margin:0;color:var(--mute);font-weight:800">${R.locked?'隊伍已鎖定，只可以改名。':'今次會隨機抽隊，加入之後等主持人抽。'}</p>`}
