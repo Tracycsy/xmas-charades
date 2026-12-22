@@ -327,7 +327,7 @@ if(!ok)setTimeout(()=>pin.focus(),100);
    <label>第三隊<input id="n2" maxlength="12"></label>
   </div>
   <div class="f2">
-   <label>第一回合每隊時間（秒）<input id="c1" type="number" min="10" max="900"></label>
+   <label>第一回合每隊時間（秒，預設 120）<input id="c1" type="number" min="10" max="900"></label>
    <label>第一回合每題分數<input id="p1" type="number" min="0" max="20"></label>
    <label>第二回合每題分數<input id="p2" type="number" min="0" max="20"></label>
    <label>第三回合時間（秒）<input id="c3" type="number" min="10" max="900"></label>
@@ -363,68 +363,54 @@ if(!ok)setTimeout(()=>pin.focus(),100);
 /* ================= question bank (sample questions; more to be added) ================= */
 const BANK={
  r1:[
-  /* round 1 goes out in turn: team 1, team 2, team 3, team 1, ... so keep each category in a group of three */
-  /* 政府部門標誌 */
-  {q:'img/immigration-q.png',a:'img/immigration.png',ans:'青馬大橋',cat:'政府部門標誌'},
-  {q:'img/police-q.png',a:'img/police.png',ans:'絲帶上嘅「香港警察 HONG KONG POLICE」',cat:'政府部門標誌'},
-  {q:'img/fire-axes.png',a:'img/fire.png',ans:'兩把斧頭',cat:'政府部門標誌'},
-  /* 交通標誌 */
-  {q:'img/sign-giveway-q.png',a:'img/sign-giveway.png',ans:'「讓」字',cat:'交通標誌'},
-  {q:'img/sign-oneway-q.png',a:'img/sign-oneway.png',ans:'「單程路」三個字',cat:'交通標誌'},
-  {q:'img/sign-reduce-q.png',a:'img/sign-reduce.png',ans:'「開始減速」四個字',cat:'交通標誌'},
-  /* 香水品牌 */
-  {q:'img/diptyque-q.png',a:'img/diptyque.png',ans:'品牌名 DIPTYQUE（出現兩次）',cat:'香水品牌'},
-  {q:'img/hermes-q.png',a:'img/hermes.png',ans:'品牌名 HERMÈS',cat:'香水品牌'},
-  {q:'img/jomalone-q.png',a:'img/jomalone.png',ans:'品牌名 JO MALONE',cat:'香水品牌'},
-  /* 汽車品牌 */
-  {q:'img/ferrari-q.png',a:'img/ferrari.png',ans:'底部「S F」兩個字母',cat:'汽車品牌'},
-  {q:'img/maserati-q.png',a:'img/maserati.png',ans:'品牌名 MASERATI',cat:'汽車品牌'},
-  {q:'img/bentley-q.png',a:'img/bentley.png',ans:'中間個「B」字同品牌名 BENTLEY',cat:'汽車品牌'},
-  /* 零售店舖 */
-  {q:'img/shop-bestmart-q.jpg',a:'img/shop-bestmart.jpg',ans:'招牌「優品360° BESTMART」',cat:'零售店舖'},
-  {q:'img/shop-wellcome-q.jpg',a:'img/shop-wellcome.jpg',ans:'招牌「惠康 wellcome」',cat:'零售店舖'},
-  {q:'img/shop-maxims-q.jpg',a:'img/shop-maxims.jpg',ans:'招牌「美心西餅 maxim\'s cakes」',cat:'零售店舖'}
+  /* round 1 goes out in turn: team 1, team 2, team 3, team 1 ... so each category sits in a group of three */
+  {q:'img/immigration-q.png',a:'img/immigration.png',ans:'青馬大橋',ask:'入境處徽章入面唔見咗乜？',grp:'gov'},
+  {q:'img/police-q.png',a:'img/police.png',ans:'香港警察 HONG KONG POLICE',ask:'警察徽章條絲帶上面唔見咗乜？',grp:'gov'},
+  {q:'img/fire-axes.png',a:'img/fire.png',ans:'兩把斧頭',ask:'消防處徽章入面唔見咗乜？',grp:'gov'},
+  {q:'img/sign-giveway-q.png',a:'img/sign-giveway.png',ans:'讓',ask:'呢個路牌唔見咗乜嘢中文字？',grp:'sign'},
+  {q:'img/sign-oneway-q.png',a:'img/sign-oneway.png',ans:'單程路',ask:'呢個路牌唔見咗乜嘢中文字？',grp:'sign'},
+  {q:'img/sign-reduce-q.png',a:'img/sign-reduce.png',ans:'開始減速',ask:'呢個路牌唔見咗乜嘢中文字？',grp:'sign'},
+  {q:'img/diptyque-q.png',a:'img/diptyque.png',ans:'DIPTYQUE',ask:'呢個香水係乜嘢牌子？',grp:'perfume'},
+  {q:'img/hermes-q.png',a:'img/hermes.png',ans:'HERMÈS',ask:'呢個係乜嘢牌子？',grp:'perfume'},
+  {q:'img/jomalone-q.png',a:'img/jomalone.png',ans:'JO MALONE',ask:'呢個香水係乜嘢牌子？',grp:'perfume'},
+  {q:'img/ferrari-q.png',a:'img/ferrari.png',ans:'S F',ask:'呢個車標唔見咗乜？',grp:'car'},
+  {q:'img/maserati-q.png',a:'img/maserati.png',ans:'MASERATI',ask:'呢個車標係乜嘢牌子？',grp:'car'},
+  {q:'img/bentley-q.png',a:'img/bentley.png',ans:'B 同 BENTLEY',ask:'呢個車標唔見咗乜？',grp:'car'},
+  {q:'img/shop-bestmart-q.jpg',a:'img/shop-bestmart.jpg',ans:'優品360',ask:'呢間係乜嘢舖頭？',grp:'shop'},
+  {q:'img/shop-wellcome-q.jpg',a:'img/shop-wellcome.jpg',ans:'惠康',ask:'呢間係乜嘢舖頭？',grp:'shop'},
+  {q:'img/shop-maxims-q.jpg',a:'img/shop-maxims.jpg',ans:'美心西餅',ask:'呢間係乜嘢舖頭？',grp:'shop'}
  ],
  r2:[
-  /* 香港街牌 */
-  {q:'img/street-arsenal-q.jpg',a:'img/street-arsenal.jpg',ans:'中文街名「軍器廠街」',cat:'香港街牌'},
-  {q:'img/street-publicsquare-q.jpg',a:'img/street-publicsquare.jpg',ans:'中文街名「眾坊街」',cat:'香港街牌'},
-  {q:'img/street-fife-q.jpg',a:'img/street-fife.jpg',ans:'中文街名「快富街」',cat:'香港街牌'},
-  /* 電影 */
-  {q:'img/movie-initiald-q.jpg',a:'img/movie-initiald.jpg',ans:'車門上「藤原とうふ店」後面嘅「(自家用)」',cat:'電影・頭文字D'},
-  /* 港產片經典對白：字幕被剪走 */
-  {q:'img/hkline-line1-q.png',a:'img/hkline-line1.jpg',ans:'字幕「這麼醜的妞」',cat:'港產片經典對白'},
-  {q:'img/hkline-line2-q.png',a:'img/hkline-line2.jpg',ans:'字幕「你大我呀?! Trying to scare me?」',cat:'港產片經典對白'},
-  {q:'img/hkline-line3-q.png',a:'img/hkline-line3.jpg',ans:'字幕「朋友，你回印度吃香蕉吧」',cat:'港產片經典對白'},
-  {q:'img/hkline-line4-q.png',a:'img/hkline-line4.jpg',ans:'字幕「食屎啦你」',cat:'港產片經典對白'},
-  /* 電影海報 */
-  {q:'img/poster-hp-q.jpg',a:'img/poster-hp.jpg',ans:'哈利波特嘅眼鏡',cat:'電影海報'},
-  /* 天文台信號 */
-  {q:'img/typhoon8-q.png',a:'img/typhoon8.png',ans:'風向「NE 東北」',cat:'天文台颱風信號'},
-  {q:'img/cold-q.png',a:'img/cold.png',ans:'「冷」字',cat:'天文台寒冷天氣警告'},
-  /* 品牌標誌 */
-  {q:'img/starbucks-q.png',a:'img/starbucks.png',ans:'皇冠上面嘅星星',cat:'品牌標誌'},
-  {q:'img/coke-q.jpg',a:'img/coke.jpg',ans:'「ORIGINAL TASTE」字樣',cat:'日常用品・可口可樂'},
-  {q:'img/macallan-q.jpg',a:'img/macallan.jpg',ans:'品牌名「MACALLAN」（盒同樽都有）',cat:'威士忌'},
-  {q:'img/hendricks-q.png',a:'img/hendricks.png',ans:'品牌名「HENDRICK\'S」（標籤、樽肩同樽蓋）',cat:'氈酒'},
-  {q:'img/dhc-q.jpg',a:'img/dhc.jpg',ans:'藍色位置嘅「持続型」',cat:'日常用品・DHC 維他命 C'},
-  {q:'img/cledepeau-q.jpg',a:'img/cledepeau.jpg',ans:'品牌名「clé de peau」',cat:'護膚品'},
-  {q:'img/torriden-q.jpg',a:'img/torriden.jpg',ans:'品牌名「Torriden」（包裝同樽身都有）',cat:'護膚品・面膜'},
-  /* 我哋自己嘅相 */
-  {q:'img/party-steak-q.jpg',a:'img/party-steak.jpg',ans:'三碟牛扒（連插住嘅牌仔）',cat:'估下碟上面唔見咗乜'},
-  {q:'img/party-ricecooker-q.jpg',a:'img/party-ricecooker.jpg',ans:'電飯煲',cat:'估下 朋友 手上唔見咗乜'},
-  {q:'img/party-sevens-q.jpg',a:'img/party-sevens.jpg',ans:'朋友',cat:'估下邊個唔見咗'},
-  {q:'img/party-guitar-q.jpg',a:'img/party-guitar.jpg',ans:'結他',cat:'估下 朋友 手上拎住乜'},
-  {q:'img/party-toni-q.jpg',a:'img/party-toni.jpg',ans:'環保袋',cat:'估下 朋友 身上唔見咗乜'},
-  {q:'img/party-tim-q.jpg',a:'img/party-tim.jpg',ans:'二胡',cat:'估下 朋友 手上拎住乜'},
-  {q:'img/party-wedding-q.jpg',a:'img/party-wedding.jpg',ans:'朋友',cat:'估下邊個唔見咗'},
-  /* 香港文化 */
-  {q:'img/amulet-q.jpg',a:'img/amulet.jpg',ans:'底部「OFFER GOD」字樣',cat:'上環文武廟・文昌帝君平安符'},
-  {q:'img/punch-q.jpg',a:'img/punch.jpg',ans:'Punch君',cat:'估下攬住公仔嗰個係邊個'},
-  /* placeholder sample */
-  {q:'img/avengers-title.jpg',a:'img/avengers.jpg',ans:'戲名 AVENGERS',cat:'電影海報'},
-  /* always the very last question of the game */
-  {q:'img/chiikawa-q.jpg',a:'img/chiikawa.jpg',ans:'Chiikawa（吉伊卡哇）',cat:'卡通人物',last:true}
+  /* shuffled at the start of round 2 so no two of the same grp come back to back; last:true stays at the very end */
+  {q:'img/street-arsenal-q.jpg',a:'img/street-arsenal.jpg',ans:'軍器廠街',ask:'呢條街嘅中文名係乜？',grp:'street'},
+  {q:'img/street-publicsquare-q.jpg',a:'img/street-publicsquare.jpg',ans:'眾坊街',ask:'呢條街嘅中文名係乜？',grp:'street'},
+  {q:'img/street-fife-q.jpg',a:'img/street-fife.jpg',ans:'快富街',ask:'呢條街嘅中文名係乜？',grp:'street'},
+  {q:'img/movie-initiald-q.jpg',a:'img/movie-initiald.jpg',ans:'自家用',ask:'車門上面唔見咗乜字？',grp:'movie'},
+  {q:'img/hkline-line1-q.png',a:'img/hkline-line1.jpg',ans:'這麼醜的妞',ask:'呢句經典對白係乜？',grp:'hkline'},
+  {q:'img/hkline-line2-q.png',a:'img/hkline-line2.jpg',ans:'你大我呀?!',ask:'呢句經典對白係乜？',grp:'hkline'},
+  {q:'img/hkline-line3-q.png',a:'img/hkline-line3.jpg',ans:'朋友，你回印度吃香蕉吧',ask:'呢句經典對白係乜？',grp:'hkline'},
+  {q:'img/hkline-line4-q.png',a:'img/hkline-line4.jpg',ans:'食屎啦你',ask:'呢句經典對白係乜？',grp:'hkline'},
+  {q:'img/poster-hp-q.jpg',a:'img/poster-hp.jpg',ans:'哈利波特的眼鏡',ask:'海報上面唔見咗乜？',grp:'movie'},
+  {q:'img/typhoon8-q.png',a:'img/typhoon8.png',ans:'NE 東北',ask:'呢個八號風球係乜嘢方向？',grp:'weather'},
+  {q:'img/cold-q.png',a:'img/cold.png',ans:'冷',ask:'呢個天氣警告唔見咗乜字？',grp:'weather'},
+  {q:'img/starbucks-q.png',a:'img/starbucks.png',ans:'皇冠上的星星',ask:'呢個標誌唔見咗乜？',grp:'brand'},
+  {q:'img/coke-q.jpg',a:'img/coke.jpg',ans:'ORIGINAL TASTE',ask:'罐可樂上面唔見咗乜字？',grp:'drink'},
+  {q:'img/macallan-q.jpg',a:'img/macallan.jpg',ans:'MACALLAN',ask:'呢支威士忌係乜嘢牌子？',grp:'drink'},
+  {q:'img/hendricks-q.png',a:'img/hendricks.png',ans:'HENDRICK\'S',ask:'呢支氈酒係乜嘢牌子？',grp:'drink'},
+  {q:'img/dhc-q.jpg',a:'img/dhc.jpg',ans:'持続型',ask:'包裝藍色位置唔見咗乜字？',grp:'beauty'},
+  {q:'img/cledepeau-q.jpg',a:'img/cledepeau.jpg',ans:'clé de peau',ask:'呢樽護膚品係乜嘢牌子？',grp:'beauty'},
+  {q:'img/torriden-q.jpg',a:'img/torriden.jpg',ans:'Torriden',ask:'呢塊面膜係乜嘢牌子？',grp:'beauty'},
+  {q:'img/party-steak-q.jpg',a:'img/party-steak.jpg',ans:'牛扒',ask:'枱上面啲碟唔見咗乜？',grp:'party'},
+  {q:'img/party-ricecooker-q.jpg',a:'img/party-ricecooker.jpg',ans:'電飯煲',ask:'朋友 手上唔見咗乜？',grp:'party'},
+  {q:'img/party-sevens-q.jpg',a:'img/party-sevens.jpg',ans:'朋友',ask:'相入面邊個唔見咗？',grp:'party'},
+  {q:'img/party-guitar-q.jpg',a:'img/party-guitar.jpg',ans:'結他',ask:'朋友 手上拎住乜？',grp:'party'},
+  {q:'img/party-toni-q.jpg',a:'img/party-toni.jpg',ans:'環保袋',ask:'朋友 身上唔見咗乜？',grp:'party'},
+  {q:'img/party-tim-q.jpg',a:'img/party-tim.jpg',ans:'二胡',ask:'朋友 手上拎住乜？',grp:'party'},
+  {q:'img/party-wedding-q.jpg',a:'img/party-wedding.jpg',ans:'朋友',ask:'相入面邊個唔見咗？',grp:'party'},
+  {q:'img/amulet-q.jpg',a:'img/amulet.jpg',ans:'OFFER GOD',ask:'文武廟平安符唔見咗乜字？',grp:'culture'},
+  {q:'img/punch-q.jpg',a:'img/punch.jpg',ans:'Punch君',ask:'攬住公仔嗰個係邊個？',grp:'meme'},
+  {q:'img/avengers-title.jpg',a:'img/avengers.jpg',ans:'AVENGERS',ask:'呢張海報係乜嘢戲？',grp:'movie'},
+  {q:'img/chiikawa-q.jpg',a:'img/chiikawa.jpg',ans:'Chiikawa',ask:'中間唔見咗邊個？',grp:'cartoon',last:true}
  ],
  r3:[
   {base:'img/fire-base.png',full:'img/fire.png',cat:'政府部門標誌',layers:[
@@ -453,13 +439,13 @@ if(SCREEN)document.body.classList.add('screen');
 
 /* ================= state ================= */
 const T=s=>({left:s,end:0,run:false,tot:s});
-const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],cfg:{r1s:60,p1:1,p2:2,r3s:120,p3:1,v:2},
+const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],cfg:{r1s:120,p1:1,p2:2,r3s:120,p3:1,v:3},
  scr:'board',fx:0,room:null,players:[],join:{mode:'pick',locked:false,drawAt:0,order:[]},
- r1:{team:0,list:[],pos:0,got:0,ph:'ready',t:T(60),played:[null,null,null],used:{}},
+ r1:{team:0,list:[],pos:0,got:0,ph:'ready',t:T(120),played:[null,null,null],used:{}},
  r2:{qi:0,ph:'open',buzz:-1,out:[],done:[],qkey:'',bname:'',pool:null},
  r3:{pi:0,shown:[],who:[],ph:'ready',t:T(120),done:[]}});
 let S=fresh();
-function load(d){if(d&&Array.isArray(d.names)){S=Object.assign(fresh(),d);if(!S.cfg.v){S.cfg.r1s=60;S.cfg.v=2;if(S.r1.ph==='ready')S.r1.t=T(60)}S.r1.used=S.r1.used||{};for(const k of['r1','r3'])if(S[k].t.run){S[k].t.left=Math.max(0,tLeft(S[k].t));S[k].t.run=false}}}
+function load(d){if(d&&Array.isArray(d.names)){S=Object.assign(fresh(),d);if((S.cfg.v||0)<3){S.cfg.r1s=120;S.cfg.v=3;if(S.r1.ph==='ready')S.r1.t=T(120)}S.r1.used=S.r1.used||{};for(const k of['r1','r3'])if(S[k].t.run){S[k].t.left=Math.max(0,tLeft(S[k].t));S[k].t.run=false}}}
 if(!SCREEN){
  const hot=window.claude?.hot;
  let d=null;try{d=JSON.parse(localStorage.getItem(STORE)||'null')}catch(e){}
@@ -517,9 +503,24 @@ const R1N=5;
 const R1I=team=>BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N);
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
-const buildPool=()=>{const u=S.r1.used||{},b=BANK.r2.map((_,i)=>i);return [...b.filter(i=>!BANK.r2[i].last).map(i=>'b'+i),...BANK.r1.map((_,i)=>i).filter(i=>!u[i]).map(i=>'a'+i),...b.filter(i=>BANK.r2[i].last).map(i=>'b'+i)]};
-const P2=()=>S.r2.pool||buildPool();
 const q2=k=>k==null?null:k[0]==='a'?BANK.r1[+k.slice(1)]:BANK.r2[+k.slice(1)];
+const grpOf=k=>{const q=q2(k);return q&&(q.grp||q.cat)};
+function spread(keys){
+ /* random order with no two of the same group side by side (when that is possible) */
+ const g={};for(const k of keys){const x=grpOf(k);(g[x]=g[x]||[]).push(k)}
+ for(const x in g)g[x].sort(()=>Math.random()-.5);
+ const out=[];let prev=null,left=keys.length;
+ while(left){const names=Object.keys(g).filter(x=>g[x].length);
+  const must=names.find(x=>g[x].length>(left+1)/2-0.01&&x!==prev&&g[x].length*2>left);
+  let pick=must;
+  if(!pick){const c=names.filter(x=>x!==prev);const pool=c.length?c:names;let tot=pool.reduce((a,x)=>a+g[x].length**2,0),r=Math.random()*tot;
+   for(const x of pool){r-=g[x].length**2;if(r<=0){pick=x;break}}pick=pick||pool[0]}
+  out.push(g[pick].pop());prev=pick;left--}
+ return out}
+const buildPool=()=>{const u=S.r1.used||{},b=BANK.r2.map((_,i)=>i);
+ const main=[...b.filter(i=>!BANK.r2[i].last).map(i=>'b'+i),...BANK.r1.map((_,i)=>i).filter(i=>!u[i]).map(i=>'a'+i)];
+ return [...spread(main),...b.filter(i=>BANK.r2[i].last).map(i=>'b'+i)]};
+const P2=()=>S.r2.pool||buildPool();
 
 function stageHTML(){
  const n=S.names;
@@ -540,20 +541,20 @@ function stageHTML(){
  if(S.scr==='r1'){
   const r=S.r1,list=R1Q(r.team),q=list[r.pos];
   let body;
-  if(r.ph==='ready')body=`<div class="big"><div class="d">第一回合・限時挑戰</div><div class="w">${esc(n[r.team])}</div><div class="d">${S.cfg.r1s} 秒內答 ${R1Q(r.team).length} 題，答得幾多得幾多。每題 ${S.cfg.p1} 分，唔識可以跳過。</div></div>`;
+  if(r.ph==='ready')body=`<div class="big"><div class="d">第一回合・限時挑戰</div><div class="w">${esc(n[r.team])}</div><div class="d">${S.cfg.r1s} 秒內答 ${R1Q(r.team).length} 題，答得幾多得幾多。每題 ${S.cfg.p1} 分，唔識可以放棄睇答案。</div></div>`;
   else if(r.ph==='done'||!q)body=`<div class="big"><div class="d">時間到！</div><div class="w">${esc(n[r.team])}</div><div class="num">${r.got}<span style="font-size:.4em;color:var(--mute)"> / ${R1Q(r.team).length}</span></div><div class="d">答啱 ${r.got} 題</div></div>`;
   else body=`<div class="pic pop" data-k="${r.pos}"><img src="${q.q}" alt="題目" class="${r.ph==='reveal'?'off':''}"><img src="${q.a}" alt="答案" class="${r.ph==='reveal'?'glow':'off'}"></div>${r.ph==='reveal'?`<div class="ans${r.miss?' miss':''}">${ico(r.miss?'eye':'check')}${esc(q.ans)}</div>`:''}${!r.t.run&&r.ph==='play'?'<div class="paused">暫停</div>':''}`;
-  return `<div class="bar"><div><div class="kick">第一回合・熱身・${esc(q&&r.ph!=='ready'?q.cat:'限時挑戰')}</div><div class="who"><img src="${bub(r.team)}" alt="">${esc(n[r.team])}</div></div>${RING('r1')}<div class="tally"><div class="n">${r.got}</div><small>答啱題數</small></div></div><div class="main"><div class="frame${r.ph==='reveal'?' rev':''}">${body}</div></div>`;
+  return `<div class="bar"><div><div class="kick">${q&&r.ph!=='ready'&&r.ph!=='done'?esc(q.ask||q.cat):'第一回合・熱身'}</div><div class="who"><img src="${bub(r.team)}" alt="">${esc(n[r.team])}</div></div>${RING('r1')}<div class="tally"><div class="n">${r.got}</div><small>答啱題數</small></div></div><div class="main"><div class="frame${r.ph==='reveal'?' rev':''}">${body}</div></div>`;
  }
  if(S.scr==='r2'){
   const r=S.r2,pool=P2(),q=q2(pool[r.qi]);
   if(!q)return `<div class="big" style="flex:1;color:var(--ivory)"><div class="w" style="color:var(--gold-s)">題目用晒喇！</div><div class="d" style="color:var(--champ)">準備宣佈冠軍</div></div>`;
   const keys=`<div class="keys">${n.map((x,i)=>`<span class="key${r.out.includes(i)?' out':''}"><b>${KEYS[i]}</b>${esc(x)}</span>`).join('')}</div>`;
   const won=r.ph==='buzzed'?`<div class="bzbar"><img src="${bub(r.buzz)}" alt=""><div><b>${esc(n[r.buzz])}</b><span>${r.bname?esc(r.bname)+' ':''}搶到！請作答</span></div></div>`:'';
-  return `<div class="bar" style="grid-template-columns:1fr auto"><div><div class="kick">第二回合・搶答・第 ${r.qi+1} / ${pool.length} 題</div><div class="who">${esc(q.cat)}</div></div>${won||keys}</div>
+  return `<div class="bar" style="grid-template-columns:1fr auto"><div><div class="kick">第二回合・搶答・第 ${r.qi+1} / ${pool.length} 題</div><div class="who">${esc(q.ask||q.cat)}</div></div>${won||keys}</div>
   <div class="main"><div class="frame${r.ph==='buzzed'?' hot':''}${r.ph==='reveal'?' rev':''}"><div class="pic pop" data-k="${r.qi}"><img src="${q.q}" alt="題目" class="${r.ph==='reveal'?'off':''}"><img src="${q.a}" alt="答案" class="${r.ph==='reveal'?'glow':'off'}"></div>
   ${r.ph==='reveal'?`<div class="ans${r.win<0?' miss':''}">${ico(r.win<0?'eye':'check')}${esc(q.ans)}${r.win>=0?`・${esc(n[r.win])} +${S.cfg.p2}`:''}</div>`:''}</div></div>
-  ${r.ph==='open'?`<div class="open">邊樣嘢唔見咗？知道就即刻${S.room?'用手機':''}撳掣！</div>`:''}`;
+  `;
  }
  if(S.scr==='r3'){
   const r=S.r3,p=BANK.r3[r.pi];
@@ -684,11 +685,11 @@ function r2Remote(){if(!S.room)return;const r=S.r2;if(r.ph==='open'){r.qkey=r.qi
 
 /* round 1 */
 function r1Start(team){const r=S.r1;Object.assign(r,{team,pos:0,got:0,ph:'ready',miss:false,t:T(S.cfg.r1s)});go('r1')}
-function r1Go(){const r=S.r1;if(r.ph==='ready'){r.ph='play';startT(r.t);play('ding')}else if(r.ph==='play'||r.ph==='reveal'){r.t.run?pauseT(r.t):startT(r.t)}sync()}
-function r1Next(){const r=S.r1;r.pos++;r.miss=false;if(r.pos>=R1Q(r.team).length){r1End();return}r.ph='play';sync()}
+const r1Seen=()=>{const r=S.r1,i=R1I(r.team)[r.pos];if(i!=null&&!r.used[i])r.used[i]='seen'};
+function r1Go(){const r=S.r1;if(r.ph==='ready'){r.ph='play';r1Seen();startT(r.t);play('ding')}else if(r.ph==='play'||r.ph==='reveal'){r.t.run?pauseT(r.t):startT(r.t)}sync()}
+function r1Next(){const r=S.r1;r.pos++;r.miss=false;if(r.pos>=R1Q(r.team).length){r1End();return}r.ph='play';r1Seen();sync()}
 function r1Right(){const r=S.r1;if(r.ph!=='play')return;r.used[R1I(r.team)[r.pos]]='ok';S.scores[r.team]+=S.cfg.p1;r.got++;r.ph='reveal';r.miss=false;play('ding');sync();clearTimeout(busy);busy=setTimeout(r1Next,2200)}
 function r1Show(){const r=S.r1;if(r.ph!=='play')return;r.used[R1I(r.team)[r.pos]]='shown';r.ph='reveal';r.miss=true;play('reveal');sync();clearTimeout(busy);busy=setTimeout(r1Next,2600)}
-function r1Skip(){const r=S.r1;if(r.ph!=='play')return;play('thud');clearTimeout(busy);r1Next()}
 function r1End(){const r=S.r1;clearTimeout(busy);pauseT(r.t);r.ph='done';r.played[r.team]=r.got;play('end');sync()}
 
 /* round 2 */
@@ -763,9 +764,9 @@ function renderCtl(){
   else if(r.ph==='done')h+=`<div class="btns"><button class="btn gold grow" type="button" data-a="board">${ico('home')}返計分板</button></div>`;
   else{
    h+=ansBox(q.ans,q.a);
-   h+=`<div class="btns"><button class="btn green grow" type="button" data-a="r1ok" ${r.ph!=='play'?'disabled':''}>${ico('check')}答啱 +${S.cfg.p1} <kbd>Enter</kbd></button><button class="btn ivory" type="button" data-a="r1skip" ${r.ph!=='play'?'disabled':''}>${ico('skip')}跳過</button></div>
-   <div class="btns"><button class="btn ghost grow" type="button" data-a="r1go">${ico(r.t.run?'pause':'play')}${r.t.run?'暫停':'繼續'} <kbd>空白鍵</kbd></button><button class="btn ghost grow" type="button" data-a="r1show" ${r.ph!=='play'?'disabled':''}>${ico('eye')}揭曉（唔計分）</button><button class="btn ghost" type="button" data-a="r1end">提早完</button></div>
-   <p class="note">撳「答啱」會即刻喺投影幕顯示原圖同答案，兩秒後自動跳下一題，時間照計。</p>`;
+   h+=`<div class="btns"><button class="btn green grow" type="button" data-a="r1ok" ${r.ph!=='play'?'disabled':''}>${ico('check')}答啱 +${S.cfg.p1} <kbd>Enter</kbd></button></div>
+   <div class="btns"><button class="btn ghost grow" type="button" data-a="r1go">${ico(r.t.run?'pause':'play')}${r.t.run?'暫停':'繼續'} <kbd>空白鍵</kbd></button><button class="btn ivory grow" type="button" data-a="r1show" ${r.ph!=='play'?'disabled':''}>${ico('eye')}放棄・揭曉答案</button><button class="btn ghost" type="button" data-a="r1end">提早完</button></div>
+   <p class="note">撳「答啱」或者「放棄」都會即刻顯示原圖同答案，兩秒後自動跳下一題，時間照計。時間到嗰陣未出過嘅題目會留返第二回合用。</p>`;
   }
  }
  else if(S.scr==='r2'){
@@ -798,7 +799,7 @@ function renderScores(){$('scores').innerHTML=S.names.map((x,i)=>`<div class="sc
 
 if(!SCREEN){
  document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,i=+b.dataset.i;
-  ({r1:()=>r1Start(i),r1go:r1Go,r1ok:r1Right,r1skip:r1Skip,r1show:r1Show,r1end:r1End,
+  ({r1:()=>r1Start(i),r1go:r1Go,r1ok:r1Right,r1show:r1Show,r1end:r1End,
     r2s:r2Start,r2ok:r2Right,r2no:r2Wrong,r2show:r2Show,r2next:()=>r2Go(S.r2.qi+1),r2go:()=>r2Go(i),r2buzz:()=>hitKey(KEYS[i]),
     r3s:r3Start,r3go:r3Go,r3pick:()=>{S.r3.pick=i;renderCtl()},r3give:()=>r3Give(S.r3.pick,i),r3all:r3All,r3next:()=>{r3Load(S.r3.pi+1);sync()},
     win:()=>{go('winner');play('win')},join:()=>openRoom(false),newroom:()=>openRoom(true),mode:()=>setMode(b.dataset.m),lock:()=>setLock(!S.join.locked),draw:drawTeams,mv:()=>movePlayer(b.dataset.id,i),board:()=>go('board'),
