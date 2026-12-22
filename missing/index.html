@@ -73,6 +73,9 @@ button{font:inherit;color:inherit}
 .pic{position:absolute;inset:2.6cqh;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center}
 .pic img{grid-area:1/1;max-width:100%;max-height:100%;width:auto;height:auto;transition:opacity .6s var(--ease)}
 .pic img.off{opacity:0}
+.pic{transition:bottom .45s var(--ease)}
+.frame.rev .pic{bottom:11cqh}
+.frame.rev .ans{bottom:2.2cqh}
 .pic img.glow{animation:glow 1.2s var(--ease)}
 @keyframes glow{0%{filter:drop-shadow(0 0 0 rgba(212,175,55,0)) brightness(1.6)}60%{filter:drop-shadow(0 0 3cqh rgba(212,175,55,.9)) brightness(1.15)}}
 .pic.pop{animation:pop .35s var(--ease)}
@@ -360,14 +363,14 @@ if(!ok)setTimeout(()=>pin.focus(),100);
 /* ================= question bank (sample questions; more to be added) ================= */
 const BANK={
  r1:[
-  {q:'img/fire-axes.png',a:'img/fire.png',ans:'兩把斧頭',cat:'政府部門標誌'},
-  {q:'img/avengers-title.jpg',a:'img/avengers.jpg',ans:'戲名 AVENGERS',cat:'電影海報'},
-  {q:'img/fire-stars.png',a:'img/fire.png',ans:'洋紫荊上面五粒星',cat:'政府部門標誌'},
-  {q:'img/avengers-hammer.jpg',a:'img/avengers.jpg',ans:'雷神鎚',cat:'電影海報'}
+  /* round 1 goes out in turn: team 1, team 2, team 3, team 1, ... so keep each category in a group of three */
+  /* 政府部門標誌 */
+  {q:'img/immigration-q.png',a:'img/immigration.png',ans:'青馬大橋',cat:'政府部門標誌'},
+  {q:'img/police-q.png',a:'img/police.png',ans:'絲帶上嘅「香港警察 HONG KONG POLICE」',cat:'政府部門標誌'},
+  {q:'img/fire-axes.png',a:'img/fire.png',ans:'兩把斧頭',cat:'政府部門標誌'}
  ],
  r2:[
-  {q:'img/fire-chars.png',a:'img/fire.png',ans:'「消防」兩個字',cat:'政府部門標誌'},
-  {q:'img/avengers-marvel.jpg',a:'img/avengers.jpg',ans:'MARVEL 標誌',cat:'電影海報'}
+  {q:'img/avengers-title.jpg',a:'img/avengers.jpg',ans:'戲名 AVENGERS',cat:'電影海報'}
  ],
  r3:[
   {base:'img/fire-base.png',full:'img/fire.png',cat:'政府部門標誌',layers:[
@@ -486,7 +489,7 @@ function stageHTML(){
   if(r.ph==='ready')body=`<div class="big"><div class="d">第一回合・限時挑戰</div><div class="w">${esc(n[r.team])}</div><div class="d">${S.cfg.r1s} 秒內答 ${R1Q(r.team).length} 題，答得幾多得幾多。每題 ${S.cfg.p1} 分，唔識可以跳過。</div></div>`;
   else if(r.ph==='done'||!q)body=`<div class="big"><div class="d">時間到！</div><div class="w">${esc(n[r.team])}</div><div class="num">${r.got}<span style="font-size:.4em;color:var(--mute)"> / ${R1Q(r.team).length}</span></div><div class="d">答啱 ${r.got} 題</div></div>`;
   else body=`<div class="pic pop" data-k="${r.pos}"><img src="${q.q}" alt="題目" class="${r.ph==='reveal'?'off':''}"><img src="${q.a}" alt="答案" class="${r.ph==='reveal'?'glow':'off'}"></div>${r.ph==='reveal'?`<div class="ans${r.miss?' miss':''}">${ico(r.miss?'eye':'check')}${esc(q.ans)}</div>`:''}${!r.t.run&&r.ph==='play'?'<div class="paused">暫停</div>':''}`;
-  return `<div class="bar"><div><div class="kick">第一回合・熱身・${esc(q&&r.ph!=='ready'?q.cat:'限時挑戰')}</div><div class="who"><img src="${bub(r.team)}" alt="">${esc(n[r.team])}</div></div>${RING('r1')}<div class="tally"><div class="n">${r.got}</div><small>答啱題數</small></div></div><div class="main"><div class="frame">${body}</div></div>`;
+  return `<div class="bar"><div><div class="kick">第一回合・熱身・${esc(q&&r.ph!=='ready'?q.cat:'限時挑戰')}</div><div class="who"><img src="${bub(r.team)}" alt="">${esc(n[r.team])}</div></div>${RING('r1')}<div class="tally"><div class="n">${r.got}</div><small>答啱題數</small></div></div><div class="main"><div class="frame${r.ph==='reveal'?' rev':''}">${body}</div></div>`;
  }
  if(S.scr==='r2'){
   const r=S.r2,pool=P2(),q=q2(pool[r.qi]);
@@ -494,7 +497,7 @@ function stageHTML(){
   const keys=`<div class="keys">${n.map((x,i)=>`<span class="key${r.out.includes(i)?' out':''}"><b>${KEYS[i]}</b>${esc(x)}</span>`).join('')}</div>`;
   const won=r.ph==='buzzed'?`<div class="bzbar"><img src="${bub(r.buzz)}" alt=""><div><b>${esc(n[r.buzz])}</b><span>${r.bname?esc(r.bname)+' ':''}搶到！請作答</span></div></div>`:'';
   return `<div class="bar" style="grid-template-columns:1fr auto"><div><div class="kick">第二回合・搶答・第 ${r.qi+1} / ${pool.length} 題</div><div class="who">${esc(q.cat)}</div></div>${won||keys}</div>
-  <div class="main"><div class="frame${r.ph==='buzzed'?' hot':''}"><div class="pic pop" data-k="${r.qi}"><img src="${q.q}" alt="題目" class="${r.ph==='reveal'?'off':''}"><img src="${q.a}" alt="答案" class="${r.ph==='reveal'?'glow':'off'}"></div>
+  <div class="main"><div class="frame${r.ph==='buzzed'?' hot':''}${r.ph==='reveal'?' rev':''}"><div class="pic pop" data-k="${r.qi}"><img src="${q.q}" alt="題目" class="${r.ph==='reveal'?'off':''}"><img src="${q.a}" alt="答案" class="${r.ph==='reveal'?'glow':'off'}"></div>
   ${r.ph==='reveal'?`<div class="ans${r.win<0?' miss':''}">${ico(r.win<0?'eye':'check')}${esc(q.ans)}${r.win>=0?`・${esc(n[r.win])} +${S.cfg.p2}`:''}</div>`:''}</div></div>
   ${r.ph==='open'?`<div class="open">邊樣嘢唔見咗？知道就即刻${S.room?'用手機':''}撳掣！</div>`:''}`;
  }
