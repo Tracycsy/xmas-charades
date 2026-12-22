@@ -158,6 +158,13 @@ body.screen #host{display:none}
 .unlock div{display:flex;flex-direction:column;gap:12px;align-items:center;max-width:640px}
 .unlock b{font:900 clamp(28px,4vw,52px)/1.2 var(--sans);color:var(--gold-s)}
 .unlock span{font:800 20px var(--sans);color:var(--champ)}
+.lk{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:520px}
+.lk input{width:220px;text-align:center;letter-spacing:.4em;font:900 34px var(--sans);color:var(--ink);background:var(--ivory);border:3px solid transparent;border-radius:16px;padding:10px 0 10px .4em}
+.lk input:focus{outline:none;border-color:var(--gold)}
+.unlock .lkpad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;max-width:none}
+#linkp{background:radial-gradient(110% 85% at 30% 25%,var(--red-b),var(--red) 40%,var(--red-dd))}
+.lkpad button{height:58px;border-radius:16px;border:1.5px solid var(--line);background:rgba(78,7,11,.5);font:900 24px var(--sans);cursor:pointer}
+#lkMsg{min-height:24px;color:var(--gold-s)!important}
 .wait{position:absolute;left:50%;bottom:9cqh;transform:translateX(-50%);z-index:5;padding:1cqh 2.4cqw;border-radius:99px;background:rgba(0,0,0,.35);font:800 2.4cqh var(--sans);color:var(--champ)}
 </style>
 
@@ -272,6 +279,7 @@ if(!ok)setTimeout(()=>pin.focus(),100);
   <h1>唔見咗咩？<small>主持人控制台・Something's Missing</small></h1>
   <div class="tools">
    <span class="dot" id="conn"><i></i><span>觀眾畫面未連接</span></span>
+   <span class="dot" id="lcodeW" hidden>配對碼 <b id="lcode" style="font-size:20px;color:var(--gold-s);letter-spacing:.12em"></b></span>
    <button class="ib" id="bScreen" type="button"><svg><use href="#i-tv"/></svg>開觀眾畫面</button>
    <button class="ib" id="bBoard" type="button"><svg><use href="#i-home"/></svg>計分板</button>
    <button class="ib" id="bSet" type="button"><svg><use href="#i-set"/></svg>設定</button>
@@ -280,7 +288,8 @@ if(!ok)setTimeout(()=>pin.focus(),100);
  <div class="help" id="howto" hidden>
   <b>點樣開觀眾畫面</b>
   <ol>
-   <li>喺同一個瀏覽器開多個分頁或者視窗，打開同一條連結。</li>
+   <li><b>控制台喺 iPad、觀眾畫面喺手提電腦：</b>喺手提電腦打開呢條連結，尾加 <b>#screen</b>，再輸入上面嘅配對碼。</li>
+   <li><b>兩個都喺同一部電腦：</b>喺同一個瀏覽器開多個分頁或者視窗，打開同一條連結。</li>
    <li>喺嗰個新分頁撳右上角「轉做觀眾畫面」。</li>
    <li>將嗰個視窗拖去投影機或者電視，撳一下畫面就會全螢幕兼開聲。</li>
   </ol>
@@ -393,12 +402,27 @@ const persist=()=>{try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){}}
 
 /* ================= sync between host and screen ================= */
 let ch=null;try{ch=new BroadcastChannel('missing-xmas')}catch(e){}
-function send(m){if(ch){try{ch.postMessage(m)}catch(e){}}else{try{localStorage.setItem('missing-xmas-msg',JSON.stringify({...m,n:Math.random()}))}catch(e){}}}
-function onMsg(m){if(!m)return;
- if(SCREEN){if(m.type==='state'){S=m.S;drawStage($('stage'),true)}else if(m.type==='sfx')sfx(m.n)}
- else{if(m.type==='hello'){lastPing=Date.now();sync()}else if(m.type==='ping'){lastPing=Date.now()}else if(m.type==='key')hitKey(m.k)}}
-if(ch)ch.onmessage=e=>onMsg(e.data);
-addEventListener('storage',e=>{if(e.key==='missing-xmas-msg'&&e.newValue){try{onMsg(JSON.parse(e.newValue))}catch(x){}}});
+/* local link: two windows in one browser. remote link: any two devices, through a Supabase live channel and a pairing code */
+let sbc=null;const SB=()=>sbc||(window.supabase?(sbc=window.supabase.createClient(SUPA_URL,SUPA_KEY,{realtime:{params:{eventsPerSecond:40}}})):null);
+let rch=null,rOn=false,rCode='';
+const seenMsg=new Set();
+function send(m){m={...m,id:Math.random().toString(36).slice(2,10),sentAt:Date.now()};
+ if(ch){try{ch.postMessage(m)}catch(e){}}else{try{localStorage.setItem('missing-xmas-msg',JSON.stringify(m))}catch(e){}}
+ if(rch&&rOn){try{rch.send({type:'broadcast',event:'m',payload:m})}catch(e){}}}
+function recv(m){if(!m)return;if(m.id){if(seenMsg.has(m.id))return;seenMsg.add(m.id);if(seenMsg.size>500)seenMsg.clear()}onMsg(m)}
+function onMsg(m){
+ if(SCREEN){
+  if(m.type==='state'){S=m.S;const off=Date.now()-(m.sentAt||Date.now());for(const k of['r1','r3']){const t=S[k]&&S[k].t;if(t&&t.run)t.end+=off}
+   if(!screenOn0){screenOn0=true;linkPanel(false)}drawStage($('stage'),true)}
+  else if(m.type==='sfx')sfx(m.n);else if(m.type==='probe')send({type:'pong',t:m.t})}
+ else{if(m.type==='hello'){lastPing=Date.now();sync()}else if(m.type==='ping'){lastPing=Date.now()}else if(m.type==='key')hitKey(m.k)
+  else if(m.type==='pong'){lastPing=Date.now();const d=Date.now()-m.t;lat=lat==null?d:Math.round(lat*.6+d*.4)}}}
+if(ch)ch.onmessage=e=>recv(e.data);
+addEventListener('storage',e=>{if(e.key==='missing-xmas-msg'&&e.newValue){try{recv(JSON.parse(e.newValue))}catch(x){}}});
+let lat=null;
+function linkRemote(code){const c=SB();if(!c||!code)return;if(rch){try{c.removeChannel(rch)}catch(e){}}rOn=false;rCode=code;
+ rch=c.channel('mx-stage-'+code,{config:{broadcast:{self:false,ack:false}}}).on('broadcast',{event:'m'},({payload})=>recv(payload))
+  .subscribe(st=>{rOn=st==='SUBSCRIBED';if(rOn&&SCREEN)send({type:'hello'})})}
 let lastPing=0;
 const screenOn=()=>Date.now()-lastPing<5000;
 
@@ -503,13 +527,30 @@ if(SCREEN){
  document.body.insertAdjacentHTML('beforeend','<div class="unlock" id="unlock"><div><b>撳一下開始</b><span>會轉做全螢幕同埋開聲。之後畫面會跟住主持人控制台郁。</span></div></div>');
  $('unlock').addEventListener('click',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}$('unlock').remove()});
  document.addEventListener('dblclick',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
- let got=false;const oldOn=onMsg;
- if(ch)ch.onmessage=e=>{if(e.data&&e.data.type==='state'){screenOn0=true;got=true}onMsg(e.data)};
  drawStage($('stage'),true);
- send({type:'hello'});setInterval(()=>send({type:'ping'}),2000);setTimeout(()=>{if(!got)send({type:'hello'})},1500);
+ let saved='';try{saved=localStorage.getItem('missing-link')||''}catch(e){}
+ if(saved)linkRemote(saved);
+ send({type:'hello'});setInterval(()=>send({type:'ping'}),2000);
+ setTimeout(()=>{if(!screenOn0){send({type:'hello'});setTimeout(()=>{if(!screenOn0)linkPanel(true)},1500)}},1200);
  let lastLeft={};
  setInterval(()=>{tickRings();for(const k of['r1','r3']){if(S.scr!==k)continue;const t=S[k].t;if(!t.run)continue;const l=Math.ceil(tLeft(t));if(l!==lastLeft[k]){lastLeft[k]=l;if(l<=5&&l>0)sfx('tick')}}},200);
  addEventListener('keydown',e=>{if(document.body.classList.contains('locked'))return;const k=e.key.toUpperCase();if(KEYS.includes(k)||k===' '){e.preventDefault();send({type:'key',k})}});
+}
+
+function linkPanel(show,msg){
+ let el=$('linkp');
+ if(!show){if(el)el.remove();return}
+ if(!el){document.body.insertAdjacentHTML('beforeend',`<div class="unlock" id="linkp" style="z-index:25;cursor:default"><div class="lk"><b>連接主持人控制台</b>
+  <span>控制台喺另一部機（例如 iPad）？請輸入控制台頂部嘅配對碼。</span>
+  <input id="lkIn" inputmode="numeric" maxlength="4" aria-label="配對碼" placeholder="····">
+  <div class="lkpad">${[1,2,3,4,5,6,7,8,9,'清',0,'⌫'].map(k=>`<button type="button" data-k="${k}">${k}</button>`).join('')}</div>
+  <span id="lkMsg"></span><span style="font-size:15px;opacity:.8">控制台喺同一部電腦？喺另一個視窗打開控制台就會自動連接。</span></div></div>`);
+  el=$('linkp');const inp=$('lkIn');
+  const go=()=>{const v=inp.value.replace(/\D/g,'').slice(0,4);inp.value=v;if(v.length<4)return;try{localStorage.setItem('missing-link',v)}catch(e){}
+   $('lkMsg').textContent='連接緊…';linkRemote(v);setTimeout(()=>{if(!screenOn0)$('lkMsg').textContent='連唔到，請檢查配對碼同網絡。'},5000)};
+  el.querySelector('.lkpad').addEventListener('click',e=>{const k=e.target.dataset.k;if(k==null)return;if(k==='清')inp.value='';else if(k==='⌫')inp.value=inp.value.slice(0,-1);else if(inp.value.length<4)inp.value+=k;go()});
+  inp.addEventListener('input',go);setTimeout(()=>inp.focus(),50)}
+ if(msg)$('lkMsg').textContent=msg;
 }
 
 /* ================= HOST window ================= */
@@ -523,7 +564,7 @@ function go(scr){clearTimeout(busy);if(S.scr==='r2'&&scr!=='r2'&&S.room)host({bu
 let sb=null,pollT=null;
 function supaInit(){
  if(sb||!S.room||!window.supabase)return;
- sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{realtime:{params:{eventsPerSecond:20}}});
+ sb=SB();
  const c=S.room.code;
  sb.channel('host-'+c).on('postgres_changes',{event:'*',schema:'public',table:'mx_players',filter:'room=eq.'+c},()=>fetchPlayers())
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'mx_rooms',filter:'room=eq.'+c},p=>onRoom(p.new)).subscribe();
@@ -593,7 +634,8 @@ setInterval(()=>{
  if(S.scr==='r1'&&S.r1.t.run&&tLeft(S.r1.t)<=0){S.r1.t.left=0;S.r1.t.run=false;r1End()}
  if(S.scr==='r3'&&S.r3.t.run&&tLeft(S.r3.t)<=0){S.r3.t.left=0;S.r3.t.run=false;S.r3.ph='timeup';play('end');sync()}
  tickRings();
- const c=$('conn'),on=screenOn();if(c.classList.contains('on')!==on){c.classList.toggle('on',on);c.querySelector('span').textContent=on?'觀眾畫面已連接':'觀眾畫面未連接'}
+ const c=$('conn'),on=screenOn(),txt=on?'觀眾畫面已連接'+(lat!=null&&lat>15?`・延遲約 ${Math.round(lat/2)} 毫秒`:''):'觀眾畫面未連接';
+ c.classList.toggle('on',on);if(c.lastElementChild.textContent!==txt)c.lastElementChild.textContent=txt;
 },200);
 
 /* host control panel */
@@ -691,11 +733,14 @@ if(!SCREEN){
   S.cfg={r1s:num('c1',90),p1:num('p1',1),p2:num('p2',2),r3s:num('c3',120),p3:num('p3',1)};
   if(S.r1.ph==='ready')S.r1.t=T(S.cfg.r1s);if(S.r3.ph==='ready')S.r3.t=T(S.cfg.r3s);
   $('keyNote').textContent=S.names.map((x,i)=>`${x} ${KEYS[i]}`).join('・');$('setup').hidden=true;sync();host({names:S.names})};
- $('resetAll').onclick=()=>{const names=S.names,cfg=S.cfg;S=fresh();S.names=names;S.cfg=cfg;S.r1.t=T(cfg.r1s);S.r3.t=T(cfg.r3s);$('setup').hidden=true;sync()};
+ $('resetAll').onclick=()=>{const names=S.names,cfg=S.cfg,link=S.link;S=fresh();S.names=names;S.cfg=cfg;S.link=link;S.r1.t=T(cfg.r1s);S.r3.t=T(cfg.r3s);$('setup').hidden=true;sync()};
  /* a "become the screen" switch for the second tab */
  $('host').querySelector('.tools').insertAdjacentHTML('beforeend','<button class="ib" id="bBecome" type="button">轉做觀眾畫面</button>');
  $('bBecome').onclick=()=>{location.hash='screen';location.reload()};
  $('wrap').remove();
+ if(!S.link)S.link=String(1000+Math.floor(Math.random()*9000));
+ if(window.supabase){linkRemote(S.link);$('lcode').textContent=S.link;$('lcodeW').hidden=false}
+ setInterval(()=>send({type:'probe',t:Date.now()}),3000);
  sync();
  if(S.room)supaInit();
  /* preload images */
