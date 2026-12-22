@@ -324,7 +324,7 @@ if(!ok)setTimeout(()=>pin.focus(),100);
    <label>第三隊<input id="n2" maxlength="12"></label>
   </div>
   <div class="f2">
-   <label>第一回合時間（秒）<input id="c1" type="number" min="10" max="900"></label>
+   <label>第一回合每隊時間（秒）<input id="c1" type="number" min="10" max="900"></label>
    <label>第一回合每題分數<input id="p1" type="number" min="0" max="20"></label>
    <label>第二回合每題分數<input id="p2" type="number" min="0" max="20"></label>
    <label>第三回合時間（秒）<input id="c3" type="number" min="10" max="900"></label>
@@ -396,13 +396,13 @@ if(SCREEN)document.body.classList.add('screen');
 
 /* ================= state ================= */
 const T=s=>({left:s,end:0,run:false,tot:s});
-const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],cfg:{r1s:90,p1:1,p2:2,r3s:120,p3:1},
+const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],cfg:{r1s:60,p1:1,p2:2,r3s:120,p3:1,v:2},
  scr:'board',fx:0,room:null,players:[],join:{mode:'pick',locked:false,drawAt:0,order:[]},
- r1:{team:0,list:[],pos:0,got:0,ph:'ready',t:T(90),played:[null,null,null]},
- r2:{qi:0,ph:'open',buzz:-1,out:[],done:[],qkey:'',bname:''},
+ r1:{team:0,list:[],pos:0,got:0,ph:'ready',t:T(60),played:[null,null,null],used:{}},
+ r2:{qi:0,ph:'open',buzz:-1,out:[],done:[],qkey:'',bname:'',pool:null},
  r3:{pi:0,shown:[],who:[],ph:'ready',t:T(120),done:[]}});
 let S=fresh();
-function load(d){if(d&&Array.isArray(d.names)){S=Object.assign(fresh(),d);for(const k of['r1','r3'])if(S[k].t.run){S[k].t.left=Math.max(0,tLeft(S[k].t));S[k].t.run=false}}}
+function load(d){if(d&&Array.isArray(d.names)){S=Object.assign(fresh(),d);if(!S.cfg.v){S.cfg.r1s=60;S.cfg.v=2;if(S.r1.ph==='ready')S.r1.t=T(60)}S.r1.used=S.r1.used||{};for(const k of['r1','r3'])if(S[k].t.run){S[k].t.left=Math.max(0,tLeft(S[k].t));S[k].t.run=false}}}
 if(!SCREEN){
  const hot=window.claude?.hot;
  let d=null;try{d=JSON.parse(localStorage.getItem(STORE)||'null')}catch(e){}
@@ -456,7 +456,13 @@ const LIGHTS=(()=>{const W=1600,cols=['#F3DC8A','#FFFDF6','#2FA86E','#D4AF37'];l
  return `<div class="lights"><svg viewBox="0 0 1600 84" preserveAspectRatio="xMidYMin slice"><path d="${p}" fill="none" stroke="#D4AF37" stroke-width="2.5"/>${b}</svg></div>`})();
 const GROUND=`<div class="ground"><svg viewBox="0 0 1600 90" preserveAspectRatio="none"><path d="M0 50 Q400 10 800 40 T1600 30 V90 H0Z" fill="#FFFDF6" opacity=".95"/><path d="M0 62 Q450 30 900 55 T1600 48 V90 H0Z" fill="#F1E4C9"/></svg></div>`;
 const RING=(id)=>`<div class="ring" data-ring="${id}"><svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="44" fill="none" stroke-width="8"/><circle class="arc" cx="50" cy="50" r="44" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="276.5"/></svg><div class="t"></div></div>`;
-const R1Q=team=>BANK.r1.filter((_,i)=>i%3===team);
+const R1N=5;
+const R1I=team=>BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N);
+const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
+/* round 2 = its own questions + every round 1 question that was never answered or revealed */
+const buildPool=()=>{const u=S.r1.used||{};return [...BANK.r2.map((_,i)=>'b'+i),...BANK.r1.map((_,i)=>i).filter(i=>!u[i]).map(i=>'a'+i)]};
+const P2=()=>S.r2.pool||buildPool();
+const q2=k=>k==null?null:k[0]==='a'?BANK.r1[+k.slice(1)]:BANK.r2[+k.slice(1)];
 
 function stageHTML(){
  const n=S.names;
@@ -477,17 +483,17 @@ function stageHTML(){
  if(S.scr==='r1'){
   const r=S.r1,list=R1Q(r.team),q=list[r.pos];
   let body;
-  if(r.ph==='ready')body=`<div class="big"><div class="d">第一回合・限時挑戰</div><div class="w">${esc(n[r.team])}</div><div class="d">${S.cfg.r1s} 秒內，答得幾多得幾多。每題 ${S.cfg.p1} 分，唔識可以跳過。</div></div>`;
-  else if(r.ph==='done'||!q)body=`<div class="big"><div class="d">時間到！</div><div class="w">${esc(n[r.team])}</div><div class="num">${r.got}</div><div class="d">答啱 ${r.got} 題</div></div>`;
+  if(r.ph==='ready')body=`<div class="big"><div class="d">第一回合・限時挑戰</div><div class="w">${esc(n[r.team])}</div><div class="d">${S.cfg.r1s} 秒內答 ${R1Q(r.team).length} 題，答得幾多得幾多。每題 ${S.cfg.p1} 分，唔識可以跳過。</div></div>`;
+  else if(r.ph==='done'||!q)body=`<div class="big"><div class="d">時間到！</div><div class="w">${esc(n[r.team])}</div><div class="num">${r.got}<span style="font-size:.4em;color:var(--mute)"> / ${R1Q(r.team).length}</span></div><div class="d">答啱 ${r.got} 題</div></div>`;
   else body=`<div class="pic pop" data-k="${r.pos}"><img src="${q.q}" alt="題目" class="${r.ph==='reveal'?'off':''}"><img src="${q.a}" alt="答案" class="${r.ph==='reveal'?'glow':'off'}"></div>${r.ph==='reveal'?`<div class="ans${r.miss?' miss':''}">${ico(r.miss?'eye':'check')}${esc(q.ans)}</div>`:''}${!r.t.run&&r.ph==='play'?'<div class="paused">暫停</div>':''}`;
-  return `<div class="bar"><div><div class="kick">第一回合・${esc(q?q.cat:'限時挑戰')}</div><div class="who"><img src="${bub(r.team)}" alt="">${esc(n[r.team])}</div></div>${RING('r1')}<div class="tally"><div class="n">${r.got}</div><small>答啱題數</small></div></div><div class="main"><div class="frame">${body}</div></div>`;
+  return `<div class="bar"><div><div class="kick">第一回合・熱身・${esc(q&&r.ph!=='ready'?q.cat:'限時挑戰')}</div><div class="who"><img src="${bub(r.team)}" alt="">${esc(n[r.team])}</div></div>${RING('r1')}<div class="tally"><div class="n">${r.got}</div><small>答啱題數</small></div></div><div class="main"><div class="frame">${body}</div></div>`;
  }
  if(S.scr==='r2'){
-  const r=S.r2,q=BANK.r2[r.qi];
-  if(!q)return `<div class="big" style="flex:1;color:var(--ivory)"><div class="w" style="color:var(--gold-s)">第二回合完</div></div>`;
+  const r=S.r2,pool=P2(),q=q2(pool[r.qi]);
+  if(!q)return `<div class="big" style="flex:1;color:var(--ivory)"><div class="w" style="color:var(--gold-s)">題目用晒喇！</div><div class="d" style="color:var(--champ)">準備宣佈冠軍</div></div>`;
   const keys=`<div class="keys">${n.map((x,i)=>`<span class="key${r.out.includes(i)?' out':''}"><b>${KEYS[i]}</b>${esc(x)}</span>`).join('')}</div>`;
   const won=r.ph==='buzzed'?`<div class="bzbar"><img src="${bub(r.buzz)}" alt=""><div><b>${esc(n[r.buzz])}</b><span>${r.bname?esc(r.bname)+' ':''}搶到！請作答</span></div></div>`:'';
-  return `<div class="bar" style="grid-template-columns:1fr auto"><div><div class="kick">第二回合・搶答・第 ${r.qi+1} 題</div><div class="who">${esc(q.cat)}</div></div>${won||keys}</div>
+  return `<div class="bar" style="grid-template-columns:1fr auto"><div><div class="kick">第二回合・搶答・第 ${r.qi+1} / ${pool.length} 題</div><div class="who">${esc(q.cat)}</div></div>${won||keys}</div>
   <div class="main"><div class="frame${r.ph==='buzzed'?' hot':''}"><div class="pic pop" data-k="${r.qi}"><img src="${q.q}" alt="題目" class="${r.ph==='reveal'?'off':''}"><img src="${q.a}" alt="答案" class="${r.ph==='reveal'?'glow':'off'}"></div>
   ${r.ph==='reveal'?`<div class="ans${r.win<0?' miss':''}">${ico(r.win<0?'eye':'check')}${esc(q.ans)}${r.win>=0?`・${esc(n[r.win])} +${S.cfg.p2}`:''}</div>`:''}</div></div>
   ${r.ph==='open'?`<div class="open">邊樣嘢唔見咗？知道就即刻${S.room?'用手機':''}撳掣！</div>`:''}`;
@@ -623,13 +629,13 @@ function r2Remote(){if(!S.room)return;const r=S.r2;if(r.ph==='open'){r.qkey=r.qi
 function r1Start(team){const r=S.r1;Object.assign(r,{team,pos:0,got:0,ph:'ready',miss:false,t:T(S.cfg.r1s)});go('r1')}
 function r1Go(){const r=S.r1;if(r.ph==='ready'){r.ph='play';startT(r.t);play('ding')}else if(r.ph==='play'||r.ph==='reveal'){r.t.run?pauseT(r.t):startT(r.t)}sync()}
 function r1Next(){const r=S.r1;r.pos++;r.miss=false;if(r.pos>=R1Q(r.team).length){r1End();return}r.ph='play';sync()}
-function r1Right(){const r=S.r1;if(r.ph!=='play')return;S.scores[r.team]+=S.cfg.p1;r.got++;r.ph='reveal';r.miss=false;play('ding');sync();clearTimeout(busy);busy=setTimeout(r1Next,2200)}
-function r1Show(){const r=S.r1;if(r.ph!=='play')return;r.ph='reveal';r.miss=true;play('reveal');sync();clearTimeout(busy);busy=setTimeout(r1Next,2600)}
+function r1Right(){const r=S.r1;if(r.ph!=='play')return;r.used[R1I(r.team)[r.pos]]='ok';S.scores[r.team]+=S.cfg.p1;r.got++;r.ph='reveal';r.miss=false;play('ding');sync();clearTimeout(busy);busy=setTimeout(r1Next,2200)}
+function r1Show(){const r=S.r1;if(r.ph!=='play')return;r.used[R1I(r.team)[r.pos]]='shown';r.ph='reveal';r.miss=true;play('reveal');sync();clearTimeout(busy);busy=setTimeout(r1Next,2600)}
 function r1Skip(){const r=S.r1;if(r.ph!=='play')return;play('thud');clearTimeout(busy);r1Next()}
 function r1End(){const r=S.r1;clearTimeout(busy);pauseT(r.t);r.ph='done';r.played[r.team]=r.got;play('end');sync()}
 
 /* round 2 */
-function r2Start(){go('r2');if(S.r2.ph==='open')r2Remote()}
+function r2Start(){const r=S.r2;if(!r.pool||(r.qi===0&&!r.done.some(Boolean)&&r.ph==='open'))r.pool=buildPool();go('r2');if(S.r2.ph==='open')r2Remote()}
 function hitKey(k){
  if(k===' '){if(S.scr==='r1')r1Go();else if(S.scr==='r3')r3Go();return}
  const i=KEYS.indexOf(k);if(i<0||S.scr!=='r2')return;const r=S.r2;
@@ -667,12 +673,13 @@ function renderCtl(){
   h=`<h2>揀回合<small>${S.scr==='winner'?'冠軍畫面播緊。':'計分板而家喺投影幕上面。'}</small></h2>
   <span class="lbl">手機搶答（可選）</span>
   <div class="btns"><button class="btn ivory grow" type="button" data-a="join">${S.room?`返去加入畫面・房間 ${esc(S.room.code)}・${(S.players||[]).length} 人`:'開放手機加入'}</button></div>
-  <span class="lbl">第一回合・限時挑戰（每隊輪流）</span>
-  <div class="btns">${n.map((x,i)=>{const p=S.r1.played[i];return `<button class="btn ${p==null?'gold':'done'} grow" type="button" data-a="r1" data-i="${i}"><img src="${bub(i)}" alt="" style="width:22px">${esc(x)}${p==null?'':`・答啱 ${p} 題`}</button>`}).join('')}</div>
+  <span class="lbl">第一回合・熱身（每隊 ${R1N} 題、${S.cfg.r1s} 秒，輪流玩）</span>
+  <div class="btns">${n.map((x,i)=>{const p=S.r1.played[i];return `<button class="btn ${p==null?'gold':'done'} grow" type="button" data-a="r1" data-i="${i}"><img src="${bub(i)}" alt="" style="width:22px">${esc(x)}${p==null?'':`・答啱 ${p} / ${R1Q(i).length}`}</button>`}).join('')}</div>
   <span class="lbl">第二回合・搶答</span>
-  <div class="btns"><button class="btn gold grow" type="button" data-a="r2s">開始第二回合（${BANK.r2.length} 題）</button></div>
-  <span class="lbl">第三回合・逐樣揭曉</span>
-  <div class="btns"><button class="btn gold grow" type="button" data-a="r3s">開始第三回合（${BANK.r3.length} 幅圖）</button></div>
+  <div class="btns"><button class="btn gold grow" type="button" data-a="r2s">${S.r2.pool&&(S.r2.qi>0||S.r2.done.some(Boolean))?`繼續第二回合（第 ${S.r2.qi+1} / ${S.r2.pool.length} 題）`:`開始第二回合（${buildPool().length} 題，搶到題目用晒為止）`}</button></div>
+  ${S.r1.played.some(x=>x==null)?'<p class="note">建議三隊都玩完第一回合先開始，咁第一回合未用嘅題目先會加入第二回合。</p>':''}
+  <span class="lbl">加碼・逐樣揭曉（可選）</span>
+  <div class="btns"><button class="btn ghost grow" type="button" data-a="r3s">開始逐樣揭曉（${BANK.r3.length} 幅圖）</button></div>
   <span class="lbl">完場</span>
   <div class="btns"><button class="btn green grow" type="button" data-a="win">${ico('crown')}宣佈冠軍</button>${S.scr==='winner'?`<button class="btn ghost" type="button" data-a="board">返計分板</button>`:''}</div>
   <p class="note">而家得 <b>${BANK.r1.length+BANK.r2.length+BANK.r3.length} 條示範題目</b>，全部圖做好之後會加入去。</p>`;
@@ -705,14 +712,14 @@ function renderCtl(){
   }
  }
  else if(S.scr==='r2'){
-  const r=S.r2,q=BANK.r2[r.qi];
+  const r=S.r2,pool=P2(),q=q2(pool[r.qi]),last=r.qi+1>=pool.length;
   if(q){
-   h=`<h2>第二回合・第 ${r.qi+1} / ${BANK.r2.length} 題<small>${r.ph==='open'?'等緊有人撳掣…':r.ph==='buzzed'?`${esc(n[r.buzz])}${r.bname?'・'+esc(r.bname):''} 搶到，等佢答。`:'已揭曉答案。'}</small></h2>${ansBox(q.ans,q.a)}`;
+   h=`<h2>第二回合・第 ${r.qi+1} / ${pool.length} 題<small>${r.ph==='open'?'等緊有人撳掣…':r.ph==='buzzed'?`${esc(n[r.buzz])}${r.bname?'・'+esc(r.bname):''} 搶到，等佢答。`:'已揭曉答案。'}</small></h2>${ansBox(q.ans,q.a)}`;
    if(r.ph==='buzzed')h+=`<div class="btns"><button class="btn green grow" type="button" data-a="r2ok">${ico('check')}答啱 +${S.cfg.p2}</button><button class="btn ivory grow" type="button" data-a="r2no">${ico('x')}答錯，其他隊再搶</button></div>`;
    if(r.ph==='open')h+=`<span class="lbl">${S.room?'等緊手機搶答。':''}有人大聲叫咗？幫佢撳：</span><div class="btns">${teamBtns('r2buzz',' 搶到')}</div>`;
-   h+=`<div class="btns">${r.ph!=='reveal'?`<button class="btn ghost grow" type="button" data-a="r2show">${ico('eye')}揭曉（唔計分）</button>`:''}<button class="btn ${r.ph==='reveal'?'gold':'ghost'} grow" type="button" data-a="r2next" ${r.qi+1>=BANK.r2.length?'disabled':''}>${ico('next')}下一題</button></div>`;
+   h+=`<div class="btns">${r.ph!=='reveal'?`<button class="btn ghost grow" type="button" data-a="r2show">${ico('eye')}揭曉（唔計分）</button>`:''}${last?`<button class="btn ${r.ph==='reveal'?'green':'ghost'} grow" type="button" data-a="win">${ico('crown')}最後一題・宣佈冠軍</button>`:`<button class="btn ${r.ph==='reveal'?'gold':'ghost'} grow" type="button" data-a="r2next">${ico('next')}下一題</button>`}</div>`;
   }
-  h+=`<span class="lbl">題目清單</span><ul class="list">${BANK.r2.map((x,i)=>`<li class="${i===r.qi?'cur':''} ${r.done[i]&&i!==r.qi?'used':''}"><img src="${x.q}" alt="">${i+1}. ${esc(x.ans)}<button class="ib" style="margin-left:auto;min-height:36px" type="button" data-a="r2go" data-i="${i}">跳去</button></li>`).join('')}</ul>
+  h+=`<span class="lbl">題目清單</span><ul class="list">${pool.map(k=>q2(k)).map((x,i)=>`<li class="${i===r.qi?'cur':''} ${r.done[i]&&i!==r.qi?'used':''}"><img src="${x.q}" alt="">${i+1}. ${esc(x.ans)}${pool[i][0]==='a'?' <small style="color:var(--champ)">（第一回合剩低）</small>':''}<button class="ib" style="margin-left:auto;min-height:36px" type="button" data-a="r2go" data-i="${i}">跳去</button></li>`).join('')}</ul>
   <div class="btns"><button class="btn ghost grow" type="button" data-a="board">${ico('home')}返計分板</button></div>`;
  }
  else if(S.scr==='r3'){
