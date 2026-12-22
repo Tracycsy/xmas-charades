@@ -105,6 +105,12 @@ button{font:inherit;color:inherit}
 .prow button svg{width:16px;height:16px;flex:none}
 .pgrp{display:flex;flex-direction:column;gap:6px}
 .pgrp h3{margin:4px 0 0;font:900 15px var(--sans);color:var(--gold-s)}
+.bzbar{display:flex;align-items:center;gap:1.4cqw;padding:1.2cqh 2.6cqw 1.2cqh 1.6cqw;border-radius:99px;background:var(--gold);color:var(--ink);box-shadow:0 .9cqh 0 #9C7E22,0 0 5cqh rgba(243,220,138,.6);animation:slam .45s var(--ease)}
+.bzbar img{width:8cqh}
+.bzbar div{display:flex;flex-direction:column;line-height:1.05}
+.bzbar b{font:900 7cqh/1 var(--sans)}
+.bzbar span{font:900 3cqh var(--sans);margin-top:.6cqh}
+.frame.hot{box-shadow:0 0 0 .8cqh var(--gold),0 0 6cqh rgba(243,220,138,.55),0 1.8cqh 0 rgba(78,7,11,.45)}
 .open{font:900 4cqh var(--sans);color:var(--gold-s);text-align:center}
 /* layers round */
 .side{width:31cqw;display:flex;flex-direction:column;gap:1.4cqh;padding:2.4cqh 2cqw;border-radius:3cqh;background:rgba(78,7,11,.4);border:.2cqh solid var(--line)}
@@ -473,9 +479,9 @@ function stageHTML(){
   const r=S.r2,q=BANK.r2[r.qi];
   if(!q)return `<div class="big" style="flex:1;color:var(--ivory)"><div class="w" style="color:var(--gold-s)">第二回合完</div></div>`;
   const keys=`<div class="keys">${n.map((x,i)=>`<span class="key${r.out.includes(i)?' out':''}"><b>${KEYS[i]}</b>${esc(x)}</span>`).join('')}</div>`;
-  return `<div class="bar" style="grid-template-columns:1fr auto"><div><div class="kick">第二回合・搶答・第 ${r.qi+1} 題</div><div class="who">${esc(q.cat)}</div></div>${keys}</div>
-  <div class="main"><div class="frame"><div class="pic pop" data-k="${r.qi}"><img src="${q.q}" alt="題目" class="${r.ph==='reveal'?'off':''}"><img src="${q.a}" alt="答案" class="${r.ph==='reveal'?'glow':'off'}"></div>
-  ${r.ph==='buzzed'?`<div class="buzzed"><div><img src="${bub(r.buzz)}" alt=""><b>${esc(n[r.buzz])}</b><span>${r.bname?esc(r.bname)+' ':''}搶到！請作答</span></div></div>`:''}
+  const won=r.ph==='buzzed'?`<div class="bzbar"><img src="${bub(r.buzz)}" alt=""><div><b>${esc(n[r.buzz])}</b><span>${r.bname?esc(r.bname)+' ':''}搶到！請作答</span></div></div>`:'';
+  return `<div class="bar" style="grid-template-columns:1fr auto"><div><div class="kick">第二回合・搶答・第 ${r.qi+1} 題</div><div class="who">${esc(q.cat)}</div></div>${won||keys}</div>
+  <div class="main"><div class="frame${r.ph==='buzzed'?' hot':''}"><div class="pic pop" data-k="${r.qi}"><img src="${q.q}" alt="題目" class="${r.ph==='reveal'?'off':''}"><img src="${q.a}" alt="答案" class="${r.ph==='reveal'?'glow':'off'}"></div>
   ${r.ph==='reveal'?`<div class="ans${r.win<0?' miss':''}">${ico(r.win<0?'eye':'check')}${esc(q.ans)}${r.win>=0?`・${esc(n[r.win])} +${S.cfg.p2}`:''}</div>`:''}</div></div>
   ${r.ph==='open'?`<div class="open">邊樣嘢唔見咗？知道就即刻${S.room?'用手機':''}撳掣！</div>`:''}`;
  }
