@@ -26,6 +26,17 @@ button{font:inherit;color:inherit}
 <style>
 /* ---------- the stage (projector view); sized with container units so the host preview is an exact miniature ---------- */
 .stagewrap{container-type:size;position:relative;overflow:hidden}
+.wfx{position:absolute;inset:0;z-index:50;pointer-events:none}
+.wfl{position:absolute;inset:0;background:radial-gradient(closest-side,transparent 50%,rgba(220,0,20,.8));animation:wfl 1.1s ease-out forwards}
+.wst{position:absolute;left:50%;top:55%;width:36cqh;height:36cqh;margin:-18cqh 0 0 -18cqh;animation:wst 1.7s cubic-bezier(.2,1.6,.4,1) forwards}
+.wst svg{width:100%;height:100%;filter:drop-shadow(0 1cqh 2cqh rgba(0,0,0,.45))}
+.wnm{position:absolute;left:50%;top:80%;transform:translateX(-50%);padding:1.2cqh 3cqw;border-radius:99px;background:#fff;color:#B5121B;font-weight:900;font-size:4.4cqh;white-space:nowrap;box-shadow:0 0 0 .5cqh #B5121B,0 1cqh 3cqh rgba(0,0,0,.4);animation:wnm 1.7s ease forwards}
+.st.wshk{animation:wshk .5s cubic-bezier(.36,.07,.19,.97)}
+@keyframes wfl{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+@keyframes wst{0%{opacity:0;transform:scale(2.6) rotate(-25deg)}18%{opacity:1;transform:scale(1) rotate(-8deg)}75%{opacity:1;transform:scale(1) rotate(-8deg)}100%{opacity:0;transform:scale(.9) rotate(-8deg)}}
+@keyframes wnm{0%,10%{opacity:0;transform:translate(-50%,2cqh)}22%,78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+@keyframes wshk{10%,90%{transform:translateX(-.5cqw)}20%,80%{transform:translateX(.9cqw)}30%,50%,70%{transform:translateX(-1.4cqw)}40%,60%{transform:translateX(1.4cqw)}}
+@media (prefers-reduced-motion:reduce){.st.wshk{animation:none}}
 .st{position:absolute;inset:0;display:flex;flex-direction:column;gap:2.2cqh;padding:10cqh 3cqw 4cqh;background:radial-gradient(110% 85% at 30% 25%,var(--red-b) 0%,var(--red) 38%,var(--red-d) 75%,var(--red-dd) 100%);overflow:hidden}
 .st .lights{position:absolute;top:0;left:0;right:0;height:9cqh;pointer-events:none}
 .st .lights svg{width:100%;height:100%}
@@ -470,7 +481,7 @@ function onMsg(m){
  if(SCREEN){if(['state','sfx','probe'].includes(m.type))lastRx=Date.now();
   if(m.type==='state'){S=m.S;const off=Date.now()-(m.sentAt||Date.now());for(const k of['r1','r3']){const t=S[k]&&S[k].t;if(t&&t.run)t.end+=off}
    if(!screenOn0){screenOn0=true;linkPanel(false)}drawStage($('stage'),true)}
-  else if(m.type==='sfx')sfx(m.n);else if(m.type==='probe')send({type:'pong',t:m.t})}
+  else if(m.type==='sfx'){if(m.n==='wrong')wrongFx(m.x);sfx(m.n)}else if(m.type==='probe')send({type:'pong',t:m.t})}
  else{if(m.type==='hello'){lastPing=Date.now();sync()}else if(m.type==='ping'){lastPing=Date.now()}else if(m.type==='key')hitKey(m.k)
   else if(m.type==='pong'){lastPing=Date.now();const d=Date.now()-m.t;lat=lat==null?d:Math.round(lat*.6+d*.4)}}}
 if(ch)ch.onmessage=e=>recv(e.data);
@@ -487,9 +498,15 @@ let ac=null;
 function tone(f,d,type,v){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.2,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 function bell(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t0=ac.currentTime+.02,out=ac.createGain();out.gain.value=.5;out.connect(ac.destination);
  for(let st=0;st<2;st+=.13)for(const[f,amp,dec]of[[2100,1,7],[5796,.35,15]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t0+st);g.gain.linearRampToValueAtTime(amp*.3,t0+st+.002);g.gain.setTargetAtTime(0,t0+st+.002,1/dec);o.connect(g).connect(out);o.start(t0+st);o.stop(t0+st+.6)}}catch(e){}}
-const SFX={ding:()=>{tone(880,.15);setTimeout(()=>tone(1320,.3),90)},thud:()=>tone(170,.22,'triangle',.3),buzz:()=>{tone(523,.12,'square',.18);setTimeout(()=>tone(784,.25,'square',.18),100)},end:bell,tick:()=>tone(700,.08,'square',.07),reveal:()=>{tone(660,.12);setTimeout(()=>tone(990,.12),110);setTimeout(()=>tone(1320,.3),220)},win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.35),i*140))};
+const SFX={wrong:()=>{[0,.3].forEach((t,i)=>setTimeout(()=>{tone(155,i?.42:.22,'square',.2);tone(160,i?.42:.22,'sawtooth',.1)},t*1000))},ding:()=>{tone(880,.15);setTimeout(()=>tone(1320,.3),90)},thud:()=>tone(170,.22,'triangle',.3),buzz:()=>{tone(523,.12,'square',.18);setTimeout(()=>tone(784,.25,'square',.18),100)},end:bell,tick:()=>tone(700,.08,'square',.07),reveal:()=>{tone(660,.12);setTimeout(()=>tone(990,.12),110);setTimeout(()=>tone(1320,.3),220)},win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.35),i*140))};
 function sfx(n){SFX[n]&&SFX[n]()}
-function play(n){if(SCREEN)return;if(screenOn())send({type:'sfx',n});else sfx(n)}
+function play(n,x){if(SCREEN)return;if(n==='wrong')wrongFx(x);if(screenOn())send({type:'sfx',n,x});else sfx(n)}
+/* wrong answer: red flash, shake and a big ✗ stamp over the stage; the picture itself is not touched */
+function wrongFx(name){document.querySelectorAll('.stagewrap').forEach(w=>{
+ let o=w.querySelector('.wfx');if(o)o.remove();o=document.createElement('div');o.className='wfx';
+ o.innerHTML=`<div class="wfl"></div><div class="wst"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="#fff" stroke="#B5121B" stroke-width="7"/><path d="M32 32 L68 68 M68 32 L32 68" stroke="#B5121B" stroke-width="12" stroke-linecap="round"/></svg></div>${name?`<div class="wnm">${esc(name)} 答錯</div>`:''}`;
+ w.appendChild(o);const st=w.querySelector('.st');if(st){st.classList.remove('wshk');void st.offsetWidth;st.classList.add('wshk')}
+ setTimeout(()=>{o.remove();st&&st.classList.remove('wshk')},1800)})}
 
 /* ================= stage rendering (used by both windows) ================= */
 const LIGHTS=(()=>{const W=1600,cols=['#F3DC8A','#FFFDF6','#2FA86E','#D4AF37'];let p='',b='',k=0;
@@ -699,7 +716,7 @@ function hitKey(k){
  const i=KEYS.indexOf(k);if(i<0||S.scr!=='r2')return;const r=S.r2;
  if(r.ph!=='open'||r.out.includes(i))return;r.buzz=i;r.bname='';r.ph='buzzed';play('buzz');sync();if(S.room)host({winner:{team:i,name:'',q:r.qkey}})}
 function r2Right(){const r=S.r2;if(r.ph!=='buzzed')return;S.scores[r.buzz]+=S.cfg.p2;r.win=r.buzz;r.ph='reveal';play('ding');r.done[r.qi]=1;sync();r2Remote()}
-function r2Wrong(){const r=S.r2;if(r.ph!=='buzzed')return;r.out.push(r.buzz);r.buzz=-1;play('thud');r.ph=r.out.length>=3?'reveal':'open';if(r.ph==='reveal'){r.win=-1;r.done[r.qi]=1}r.bname='';sync();r2Remote()}
+function r2Wrong(){const r=S.r2;if(r.ph!=='buzzed')return;const wn=S.names[r.buzz];r.out.push(r.buzz);r.buzz=-1;play('wrong',wn);r.ph=r.out.length>=3?'reveal':'open';if(r.ph==='reveal'){r.win=-1;r.done[r.qi]=1}r.bname='';sync();r2Remote()}
 function r2Show(){const r=S.r2;r.win=-1;r.buzz=-1;r.ph='reveal';r.done[r.qi]=1;play('reveal');sync();r2Remote()}
 function r2Go(i){const r=S.r2;Object.assign(r,{qi:i,ph:'open',buzz:-1,out:[],win:-1,bname:''});sync();r2Remote()}
 
