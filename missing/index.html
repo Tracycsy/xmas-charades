@@ -351,6 +351,7 @@ if(!ok)setTimeout(()=>pin.focus(),100);
   </div>
   <button class="btn ghost" type="button" id="newLink">換新配對碼（舊嘅觀眾畫面會斷線）</button>
   <button class="btn ivory" type="button" id="resetAll">清除分數，由頭玩過</button>
+  <p class="note">版本 <b id="buildTag"></b>：投影幕同控制台要一樣。</p>
   <button class="btn ghost" type="button" id="rePin">重新輸入 PIN（重新載入私人相片）</button>
  </form>
 </div>
@@ -471,7 +472,10 @@ function recv(m){if(!m)return;if(m.id){if(seenMsg.has(m.id))return;seenMsg.add(m
 let lastRx=0;
 function onMsg(m){
  if(SCREEN){if(['state','sfx','probe'].includes(m.type))lastRx=Date.now();
-  if(m.type==='state'){S=m.S;const off=Date.now()-(m.sentAt||Date.now());for(const k of['r1','r3']){const t=S[k]&&S[k].t;if(t&&t.run)t.end+=off}
+  if(m.type==='state'){
+   if(m.v!==BUILD){verMismatch(m.v);return}
+   {const vb=document.getElementById('verBar');if(vb)vb.remove()}
+   S=m.S;const off=Date.now()-(m.sentAt||Date.now());for(const k of['r1','r3']){const t=S[k]&&S[k].t;if(t&&t.run)t.end+=off}
    if(!screenOn0){screenOn0=true;linkPanel(false)}drawStage($('stage'),true)}
   else if(m.type==='sfx'){if(m.n==='wrong')wrongFx(m.x);sfx(m.n)}else if(m.type==='probe')send({type:'pong',t:m.t})}
  else{if(m.type==='hello'){lastPing=Date.now();sync()}else if(m.type==='ping'){lastPing=Date.now()}else if(m.type==='key')hitKey(m.k)
@@ -516,6 +520,7 @@ const R1I=team=>BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N);
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
 /* friends' photos live encrypted in p/*.bin; the key comes from Supabase only after the PIN is checked */
+const BUILD='20261223b';
 const PRIV=[];let privState='none';const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const PSTUB={q:BLANK,a:BLANK,ans:'（私人相片未載入）',ask:'相片載入中…',grp:'party',stub:true};
 async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e){}if(!k||privState==='loading'||privState==='ok')return;privState='loading';
@@ -527,6 +532,11 @@ async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e
  for(const k in lastKey)delete lastKey[k];
  if(SCREEN)drawStage($('stage'),true);else{drawStage($('pstage'),false);renderCtl()}}
 addEventListener('mx-key',loadPriv);
+/* screen and console must run the same build, or question numbers point at different pictures */
+function verMismatch(v){let tried='';try{tried=sessionStorage.getItem('mx-ver-try')||''}catch(e){}
+ if(v&&tried!==v){try{sessionStorage.setItem('mx-ver-try',v)}catch(e){}const u=new URL(location.href);u.searchParams.set('v',v||Date.now());location.replace(u.toString());return}
+ let b=document.getElementById('verBar');if(!b){b=document.createElement('div');b.id='verBar';b.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:999;background:#FFFDF6;color:#7A0C12;font:800 16px/1.4 system-ui;padding:10px 18px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.4)';document.body.appendChild(b)}
+ b.textContent=v?'控制台同投影幕版本唔同：請喺控制台重新整理（⌘⇧R），再喺度撳 P 重新配對':'控制台版本太舊：請重新整理控制台'}
 const q2=k=>k==null?null:k[0]==='a'?BANK.r1[+k.slice(1)]:k[0]==='p'?(PRIV[+k.slice(1)]||PSTUB):BANK.r2[+k.slice(1)];
 const grpOf=k=>{const q=q2(k);return q&&(q.grp||q.cat)};
 function spread(keys){
@@ -663,7 +673,7 @@ function linkPanel(show,msg){
 
 /* ================= HOST window ================= */
 let busy=null;
-function sync(){persist();send({type:'state',S});drawStage($('pstage'),false);renderCtl();renderScores()}
+function sync(){persist();send({type:'state',S,v:BUILD});drawStage($('pstage'),false);renderCtl();renderScores()}
 function startT(t){if(t.run||t.left<=0)return;t.end=Date.now()+t.left*1000;t.run=true}
 function pauseT(t){if(!t.run)return;t.left=Math.max(0,tLeft(t));t.run=false}
 function go(scr){clearTimeout(busy);if(S.scr==='r2'&&scr!=='r2'&&S.room)host({buzz_open:null});S.scr=scr;sync()}
@@ -842,6 +852,7 @@ if(!SCREEN){
   if(S.r1.ph==='ready')S.r1.t=T(S.cfg.r1s);
   $('keyNote').textContent=S.names.map((x,i)=>`${x} ${KEYS[i]}`).join('・');$('setup').hidden=true;sync();host({names:S.names})};
  $('newLink').onclick=()=>{let c;do{c=String(1000+Math.floor(Math.random()*9000))}while(c===S.link);S.link=c;linkRemote(c);$('lcode').textContent=c;$('setup').hidden=true;$('howto').hidden=false;sync()};
+ $('buildTag').textContent=BUILD;
  $('rePin').onclick=()=>{try{localStorage.removeItem('missing-pin-ok');localStorage.removeItem('missing-pk')}catch(e){}location.reload()};
  $('resetAll').onclick=()=>{const names=S.names,cfg=S.cfg,link=S.link;S=fresh();S.names=names;S.cfg=cfg;S.link=link;S.r1.t=T(cfg.r1s);$('setup').hidden=true;sync()};
  /* a "become the screen" switch for the second tab */
