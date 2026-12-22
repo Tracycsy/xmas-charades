@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#7A0C12">
+<title>唔見咗咩？搶答掣</title>
+<meta name="claude:search" content="The phone buzzer for a Cantonese Christmas picture quiz. Players scan a QR code, type a nickname, join a team, then press one big buzzer button during the buzzer round. Red and gold Christmas styling.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--red:#B5121B;--red-d:#7A0C12;--red-dd:#4E070B;--red-b:#D3242C;--gold:#D4AF37;--gold-s:#F3DC8A;--ivory:#FFFDF6;--champ:#F1E4C9;--green:#0F5C3B;--ink:#2A1A1B;--mute:#7A6A5E;--line:rgba(255,253,246,.22);--sans:Nunito,"Noto Sans TC",system-ui,sans-serif}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;color:var(--ivory);font:700 17px/1.45 var(--sans);background:radial-gradient(120% 80% at 30% 10%,var(--red-b),var(--red) 40%,var(--red-d) 80%,var(--red-dd));min-height:100dvh;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--gold-s);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{min-height:100dvh;display:flex;flex-direction:column;gap:18px;padding:max(20px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
+h1{margin:0;font:900 30px/1.1 var(--sans)}
+h1 em{font-style:normal;color:var(--gold-s)}
+.sub{color:var(--champ);font-size:15px;margin-top:4px}
+.card{display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:24px;background:var(--ivory);color:var(--ink);box-shadow:0 8px 0 rgba(78,7,11,.35),0 20px 40px rgba(0,0,0,.3)}
+.card h2{margin:0;font:900 22px var(--sans);color:var(--red-d)}
+label{display:flex;flex-direction:column;gap:6px;font-weight:900;color:var(--mute);font-size:15px}
+input{font-size:20px;font-weight:900;color:var(--ink);background:#fff;border:2px solid #E5D9C3;border-radius:14px;padding:12px 14px;min-height:54px;user-select:text;-webkit-user-select:text}
+input:focus{outline:none;border-color:var(--gold)}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 18px;border:0;border-radius:16px;font:900 19px var(--sans);cursor:pointer}
+.btn.gold{background:var(--gold);color:var(--ink);box-shadow:0 5px 0 #9C7E22}
+.btn.ghost{background:transparent;color:var(--red-d);border:2px solid #E5D9C3}
+.btn:active{transform:translateY(2px)}
+.btn:disabled{opacity:.4}
+.teams{display:flex;flex-direction:column;gap:10px}
+.team{display:flex;align-items:center;gap:12px;min-height:60px;padding:0 16px;border-radius:16px;border:2px solid #E5D9C3;background:#fff;font:900 20px var(--sans);color:var(--ink);cursor:pointer;text-align:left}
+.team img{width:34px}
+.team span{flex:1}
+.team small{font:800 14px var(--sans);color:var(--mute)}
+.team.on{border-color:var(--gold);background:#FBF1D3;box-shadow:0 0 0 3px rgba(212,175,55,.35)}
+.err{min-height:22px;color:var(--red);font-weight:900;font-size:15px;margin:0}
+.wait{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.wait img{width:90px;animation:sway 3s ease-in-out infinite;transform-origin:50% 0}
+@keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.wait b{font:900 26px/1.2 var(--sans);color:var(--gold-s)}
+.wait p{margin:0;color:var(--champ);font-size:16px}
+.me{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;background:rgba(78,7,11,.45);border:1px solid var(--line)}
+.me img{width:40px}
+.me div{flex:1;display:flex;flex-direction:column}
+.me b{font:900 22px/1.1 var(--sans)}
+.me small{color:var(--champ);font-size:14px}
+.me button{background:none;border:1.5px solid var(--line);border-radius:999px;min-height:40px;padding:0 14px;font-weight:800;font-size:14px;cursor:pointer}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+.buzz{position:relative;width:min(78vw,52dvh,360px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,#ff5a5f,var(--red) 55%,var(--red-d));box-shadow:0 14px 0 var(--red-dd),0 0 0 10px rgba(255,253,246,.15),0 30px 60px rgba(0,0,0,.45);color:var(--ivory);font:900 clamp(44px,13vw,72px)/1 var(--sans);transition:transform .08s,box-shadow .08s,filter .3s;touch-action:manipulation}
+.buzz:active:not(:disabled),.buzz.down{transform:translateY(10px);box-shadow:0 4px 0 var(--red-dd),0 0 0 10px rgba(255,253,246,.15),0 12px 30px rgba(0,0,0,.45)}
+.buzz:disabled{filter:grayscale(.85) brightness(.75);cursor:default}
+.buzz.live{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 14px 0 var(--red-dd),0 0 0 22px rgba(243,220,138,.35),0 30px 60px rgba(0,0,0,.45)}}
+.buzz.won{background:radial-gradient(circle at 35% 30%,#FFE9A3,var(--gold) 55%,#9C7E22);color:var(--ink);box-shadow:0 14px 0 #6E5714,0 0 0 16px rgba(243,220,138,.4),0 30px 60px rgba(0,0,0,.45);filter:none}
+.status{min-height:64px;text-align:center;font:900 24px/1.25 var(--sans);color:var(--gold-s)}
+.status small{display:block;font:800 16px var(--sans);color:var(--champ);margin-top:4px}
+.net{text-align:center;font-size:13px;color:var(--champ);opacity:.8}
+</style>
+</head>
+<body>
+<main id="app"><div class="wait"><b>載入緊…</b></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>
+{
+const SUPA_URL='https://xpzyvonlnegmkxlgjunp.supabase.co',SUPA_KEY='sb_publishable_cklQbsRfsKoiCD6HfTdzoQ_F4BupHQ0';
+const COLORS=['#B5121B','#D5DDE0','#D4AF37'];
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bub=i=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130"><line x1="50" y1="0" x2="50" y2="26" stroke="#B8912F" stroke-width="3"/><rect x="39" y="22" width="22" height="14" rx="3" fill="#D4AF37"/><circle cx="50" cy="82" r="44" fill="${i==null?'#9a7d7d':COLORS[i]}"/><path d="M8 82 Q50 104 92 82" fill="none" stroke="${i===2?'#B5121B':'#D4AF37'}" stroke-width="6"/><ellipse cx="34" cy="64" rx="10" ry="14" fill="#fff" opacity=".45"/></svg>`);
+const app=$('app');
+let room=(new URLSearchParams(location.search).get('r')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+let R=null,me=null,pressedQ=null,joinSig='',pickTeam=null,editing=false,sb=null,online=true;
+const meKey=()=>'mx-player-'+room;
+const loadMe=()=>{try{return JSON.parse(localStorage.getItem(meKey())||'null')}catch(e){return null}};
+const saveMe=()=>{try{localStorage.setItem(meKey(),JSON.stringify({id:me.id,name:me.name}))}catch(e){}};
+
+function codeScreen(msg){
+ app.innerHTML=`<div><h1>唔見咗<em>咩</em>？</h1><div class="sub">手機搶答掣</div></div>
+ <form class="card" id="f"><h2>輸入房間號碼</h2><label>大螢幕上面嗰四個英文字母<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="例如 ABCD"></label><p class="err">${esc(msg||'')}</p><button class="btn gold" type="submit">下一步</button></form>`;
+ $('f').onsubmit=e=>{e.preventDefault();const c=$('code').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4)return;room=c;history.replaceState(null,'','?r='+c);start()};
+}
+
+async function start(){
+ if(!window.supabase){app.innerHTML='<div class="wait"><b>連唔到網絡</b><p>請檢查 Wi-Fi 或者流動數據，再重新載入。</p></div>';return}
+ if(room.length!==4){codeScreen();return}
+ sb=sb||window.supabase.createClient(SUPA_URL,SUPA_KEY,{realtime:{params:{eventsPerSecond:20}}});
+ const {data,error}=await sb.from('mx_rooms').select('*').eq('room',room).maybeSingle();
+ if(error){app.innerHTML='<div class="wait"><b>連唔到伺服器</b><p>等一陣再重新載入試試。</p></div>';return}
+ if(!data){codeScreen('搵唔到呢個房間，睇清楚大螢幕再試。');return}
+ R=data;
+ const saved=loadMe();
+ if(saved){const {data:p}=await sb.from('mx_players').select('*').eq('id',saved.id).maybeSingle();if(p)me=p}
+ subscribe();render();
+ setInterval(refresh,4000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+}
+async function refresh(){
+ const {data,error}=await sb.from('mx_rooms').select('*').eq('room',room).maybeSingle();
+ online=!error;if(data)R=data;
+ if(me){const {data:p}=await sb.from('mx_players').select('*').eq('id',me.id).maybeSingle();if(!error){if(p)me=p;else{me=null;try{localStorage.removeItem(meKey())}catch(e){}}}}
+ render();
+}
+function subscribe(){
+ sb.channel('buzz-'+room+'-'+Math.random().toString(36).slice(2,7))
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'mx_rooms',filter:'room=eq.'+room},p=>{R=p.new;render()})
+  .on('postgres_changes',{event:'*',schema:'public',table:'mx_players',filter:'room=eq.'+room},p=>{
+    if(!me)return;
+    if(p.eventType==='DELETE'&&p.old&&p.old.id===me.id){me=null;try{localStorage.removeItem(meKey())}catch(e){};render()}
+    else if(p.new&&p.new.id===me.id){me=p.new;render()}})
+  .subscribe(s=>{online=s==='SUBSCRIBED'||online;});
+}
+
+function joinScreen(){
+ const names=R.names||['隊1','隊2','隊3'],pick=R.mode==='pick';
+ if(R.locked&&!me){app.innerHTML=`<div class="wait"><img src="${bub(null)}" alt=""><b>隊伍已經鎖定</b><p>請搵主持人幫你加入。</p></div>`;return}
+ const prevName=me?me.name:(loadMe()||{}).name||'';
+ if(pickTeam==null&&me)pickTeam=me.team;
+ app.innerHTML=`<div><h1>唔見咗<em>咩</em>？</h1><div class="sub">房間 ${esc(room)}・手機搶答掣</div></div>
+ <form class="card" id="f"><h2>${me?'改名或者換隊':'加入遊戲'}</h2>
+ <label>你嘅名（最多 12 個字）<input id="nm" maxlength="12" autocomplete="nickname" value="${esc(prevName)}" placeholder="例如 阿明"></label>
+ ${pick&&!R.locked?`<div class="teams">${names.map((x,i)=>`<button type="button" class="team${pickTeam===i?' on':''}" data-t="${i}"><img src="${bub(i)}" alt=""><span>${esc(x)}</span>${pickTeam===i?'<small>已揀</small>':''}</button>`).join('')}</div>`:`<p style="margin:0;color:var(--mute);font-weight:800">${R.locked?'隊伍已鎖定，只可以改名。':'今次會隨機抽隊，加入之後等主持人抽。'}</p>`}
+ <p class="err" id="err"></p>
+ <button class="btn gold" type="submit">${me?'儲存':'加入'}</button>${me?'<button class="btn ghost" type="button" id="back">返去</button>':''}</form>`;
+ app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{pickTeam=+b.dataset.t;const v=$('nm').value;joinScreen();$('nm').value=v});
+ if($('back'))$('back').onclick=()=>{editing=false;render()};
+ $('f').onsubmit=async e=>{e.preventDefault();const name=$('nm').value.trim();
+  if(!name){$('err').textContent='請輸入你嘅名。';return}
+  if(pick&&!R.locked&&pickTeam==null){$('err').textContent='請揀一隊。';return}
+  const btn=e.submitter||$('f').querySelector('[type=submit]');btn.disabled=true;
+  const {data,error}=await sb.rpc('mx_join',{p_room:room,p_id:me?me.id:null,p_name:name,p_team:pick?pickTeam:null});
+  btn.disabled=false;
+  if(error){$('err').textContent=/locked/.test(error.message)?'隊伍已經鎖定，請搵主持人。':'加入唔到，再試一次。';return}
+  const {data:p}=await sb.from('mx_players').select('*').eq('id',data).maybeSingle();
+  me=p||{id:data,name,team:pick?pickTeam:null};saveMe();editing=false;render()};
+}
+
+function render(){
+ if(!R)return;
+ if(!me||editing){const sig=[R.mode,R.locked,(R.names||[]).join(),!!me].join('|');
+  if(sig!==joinSig||!app.querySelector('#f')){const v=$('nm')?.value;joinSig=sig;joinScreen();if(v!=null&&$('nm'))$('nm').value=v}return}
+ joinSig='';
+ const names=R.names||[],t=me.team;
+ const head=`<div class="me"><img src="${bub(t)}" alt=""><div><b>${esc(me.name)}</b><small>${t==null?'未有隊伍':esc(names[t]||'')}・房間 ${esc(room)}</small></div>${R.locked?'':'<button type="button" id="edit">改</button>'}</div>`;
+ if(t==null){app.innerHTML=head+`<div class="wait"><img src="${bub(null)}" alt=""><b>${R.mode==='random'?'等主持人抽隊…':'未揀隊'}</b><p>${R.mode==='random'?'抽完之後呢度會顯示你屬於邊一隊。':'撳上面「改」揀一隊。'}</p></div>`;bindEdit();return}
+ const w=R.buzz_winner,out=(R.out_teams||[]).includes(t);
+ let label='撳！',dis=false,cls='',st='';
+ if(w){dis=true;
+  if(w.id===me.id){cls='won';label='搶到！';st='你搶到！<small>快啲講答案</small>'}
+  else if(w.team===t){cls='won';label='隊友';st=`${esc(w.name||'你哋隊')} 搶到！<small>${esc(names[t])} 作答中</small>`}
+  else{st=`${esc(names[w.team]||'')}${w.name?'・'+esc(w.name):''} 搶到<small>等下一題</small>`}}
+ else if(!R.buzz_open){dis=true;st='等緊題目…<small>搶答開始嗰陣個掣會亮起</small>'}
+ else if(out){dis=true;st='你哋隊今題出局<small>等其他隊作答</small>'}
+ else if(pressedQ===R.buzz_open){dis=true;label='⋯';st='已撳，等結果…'}
+ else{cls='live';st='搶答開始！'}
+ const prev=$('bz');
+ app.innerHTML=head+`<div class="stage"><button type="button" class="buzz ${cls}" id="bz" ${dis?'disabled':''} aria-label="搶答">${label}</button><div class="status">${st}</div></div><div class="net">${online?'':'網絡唔穩定，重新連接緊…'}</div>`;
+ if(w&&w.id===me.id&&!prev?.classList.contains('won')){try{navigator.vibrate&&navigator.vibrate([120,60,220])}catch(e){}}
+ $('bz').addEventListener('pointerdown',buzz);
+ bindEdit();
+}
+function bindEdit(){const b=$('edit');if(b)b.onclick=()=>{editing=true;pickTeam=me.team;render()}}
+async function buzz(e){
+ e.preventDefault();if(pressedQ===R.buzz_open||!R.buzz_open||R.buzz_winner)return;
+ const q=R.buzz_open;pressedQ=q;try{navigator.vibrate&&navigator.vibrate(40)}catch(x){}
+ render();
+ const {error}=await sb.rpc('mx_buzz',{p_room:room,p_id:me.id,p_q:q});
+ if(error){pressedQ=null;online=false}
+ setTimeout(refresh,600);
+}
+start();
+}
+</script>
+</body>
+</html>

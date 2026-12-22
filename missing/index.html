@@ -96,6 +96,15 @@ button{font:inherit;color:inherit}
 .buzzed img{width:10cqh}
 .buzzed b{font:900 9cqh/1 var(--sans)}
 .buzzed span{font:900 3.6cqh var(--sans)}
+.seg{display:flex;gap:8px}.seg .btn{flex:1}.btn.on{outline:3px solid var(--gold-s)}
+.prow{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:rgba(0,0,0,.18)}
+.prow span{flex:1;font-weight:900;overflow-wrap:anywhere}
+.prow button{min-width:40px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:rgba(255,253,246,.08);cursor:pointer;font:900 14px var(--sans);display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 6px}
+.prow button.cur{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.prow button img{width:16px}
+.prow button svg{width:16px;height:16px;flex:none}
+.pgrp{display:flex;flex-direction:column;gap:6px}
+.pgrp h3{margin:4px 0 0;font:900 15px var(--sans);color:var(--gold-s)}
 .open{font:900 4cqh var(--sans);color:var(--gold-s);text-align:center}
 /* layers round */
 .side{width:31cqw;display:flex;flex-direction:column;gap:1.4cqh;padding:2.4cqh 2cqw;border-radius:3cqh;background:rgba(78,7,11,.4);border:.2cqh solid var(--line)}
@@ -108,6 +117,26 @@ button{font:inherit;color:inherit}
 .slot.got small img{width:3.6cqh}
 .slot.miss{border-style:solid;border-color:var(--line);background:rgba(255,253,246,.12)}
 .slot.miss small{color:var(--champ)}
+.join{flex:1;display:grid;grid-template-columns:33cqw minmax(0,1fr);gap:2.4cqw;min-height:0}
+.qr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2cqh;padding:3cqh 2cqw;border-radius:3cqh;background:linear-gradient(180deg,var(--ivory),var(--champ));color:var(--ink);box-shadow:0 1.6cqh 0 rgba(78,7,11,.4),0 3cqh 6cqh rgba(0,0,0,.3);text-align:center}
+.qr img{width:min(25cqw,44cqh);aspect-ratio:1;image-rendering:pixelated}
+.qr .k{font:900 3cqh var(--sans);color:var(--mute)}
+.qr .code{font:900 9cqh/1 var(--sans);letter-spacing:.14em;color:var(--red-d)}
+.qr small{font:800 2cqh var(--sans);color:var(--mute);overflow-wrap:anywhere}
+.jright{display:flex;flex-direction:column;gap:2cqh;min-height:0}
+.lobby{display:flex;flex-wrap:wrap;align-items:center;gap:.8cqh;padding:1.6cqh 1.6cqw;border-radius:2.4cqh;background:rgba(78,7,11,.4);border:.2cqh dashed var(--line)}
+.lobby b{font:900 2.8cqh var(--sans);color:var(--gold-s);margin-right:.8cqw}
+.lobby span{padding:.5cqh 1.2cqw;border-radius:99px;background:rgba(255,253,246,.15);font:900 2.6cqh var(--sans)}
+.jteams{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6cqw;padding-top:4cqh;min-height:0}
+.jt{position:relative;display:flex;flex-direction:column;align-items:center;gap:1.2cqh;padding:6.5cqh 1.2cqw 2cqh;border-radius:3cqh;background:linear-gradient(180deg,var(--ivory),var(--champ));color:var(--ink);box-shadow:0 1.4cqh 0 rgba(78,7,11,.35)}
+.jt .hang{position:absolute;top:-4.5cqh;left:50%;width:8cqh;transform:translateX(-50%);animation:sway 4s ease-in-out infinite;transform-origin:50% 0}
+.jt h2{margin:0;font:900 4.4cqh/1.1 var(--sans);color:var(--red-d)}
+.jt .cnt{font:900 2.2cqh var(--sans);color:var(--mute)}
+.jt ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:.8cqh}
+.jt li{padding:.6cqh 1.2cqw;border-radius:99px;background:#F2E2C2;font:900 2.8cqh var(--sans)}
+.jt li.new{animation:land .55s var(--ease) both}
+@keyframes land{from{transform:scale(1.9) translateY(-5cqh);opacity:0}}
+.jlock{position:absolute;top:1.4cqh;right:1.4cqh;padding:.3cqh 1.2cqh;border-radius:99px;background:var(--green);color:var(--ivory);font:900 2cqh var(--sans)}
 /* winner */
 .win{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6cqh;text-align:center}
 .win svg.crown{width:14cqh;color:var(--gold-s);animation:sway2 3s ease-in-out infinite;transform-origin:50% 100%}
@@ -264,6 +293,8 @@ input:focus{outline:none;border-color:var(--gold)}
  <symbol id="i-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
 </svg>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 {
 /* ================= question bank (sample questions; more to be added) ================= */
@@ -288,6 +319,8 @@ const BANK={
 const KEYS=['A','G','L'];
 const COLORS=['#B5121B','#D5DDE0','#D4AF37'];
 const STORE='missing-xmas-v1';
+const SUPA_URL='https://xpzyvonlnegmkxlgjunp.supabase.co',SUPA_KEY='sb_publishable_cklQbsRfsKoiCD6HfTdzoQ_F4BupHQ0';
+const BUZZ_PAGE=location.hostname.endsWith('github.io')?new URL('buzz.html',location.href).href.split('?')[0]:'https://tracycsy.github.io/xmas-charades/missing/buzz.html';
 
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
@@ -304,9 +337,9 @@ if(SCREEN)document.body.classList.add('screen');
 /* ================= state ================= */
 const T=s=>({left:s,end:0,run:false,tot:s});
 const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],cfg:{r1s:90,p1:1,p2:2,r3s:120,p3:1},
- scr:'board',fx:0,
+ scr:'board',fx:0,room:null,players:[],join:{mode:'pick',locked:false,drawAt:0,order:[]},
  r1:{team:0,list:[],pos:0,got:0,ph:'ready',t:T(90),played:[null,null,null]},
- r2:{qi:0,ph:'open',buzz:-1,out:[],done:[]},
+ r2:{qi:0,ph:'open',buzz:-1,out:[],done:[],qkey:'',bname:''},
  r3:{pi:0,shown:[],who:[],ph:'ready',t:T(120),done:[]}});
 let S=fresh();
 function load(d){if(d&&Array.isArray(d.names)){S=Object.assign(fresh(),d);for(const k of['r1','r3'])if(S[k].t.run){S[k].t.left=Math.max(0,tLeft(S[k].t));S[k].t.run=false}}}
@@ -356,6 +389,15 @@ function stageHTML(){
   return `<div><h1 class="s-title">唔見咗<em>咩</em>？</h1><div class="s-sub">睇真啲，邊樣嘢唔見咗？・Something's Missing</div></div>
   <div class="teams">${n.map((x,i)=>`<div class="tag${top>0&&S.scores[i]===top?' lead':''}"><img class="hang" src="${bub(i)}" alt="">${top>0&&S.scores[i]===top?'<span class="crownb">領先</span>':''}<h2>${esc(x)}</h2><div class="scn">${S.scores[i]}</div><div class="u">分</div></div>`).join('')}</div>`;
  }
+ if(S.scr==='join'){
+  const url=S.room?BUZZ_PAGE+'?r='+S.room.code:'',ps=S.players||[],un=ps.filter(p=>p.team==null);
+  if(S.join.drawAt!==seenDraw){seenDraw=S.join.drawAt;seen.clear()}
+  const ord=S.join.order||[],li=p=>{const fresh=!seen.has(p.id);seen.add(p.id);const k=ord.indexOf(p.id);return `<li class="${fresh?'new':''}" style="${fresh&&k>=0?`animation-delay:${k*.22}s`:''}">${esc(p.name)}</li>`};
+  return `<div class="bar" style="grid-template-columns:1fr auto;min-height:10cqh"><div><div class="kick">手機搶答・加入遊戲</div><div class="who">${S.join.mode==='random'?'用手機掃描，等抽隊':'用手機掃描，揀你嘅隊'}</div></div><div class="tally"><div class="n" style="font-size:8cqh">${ps.length}</div><small>人已加入</small></div></div>
+  <div class="join"><div class="qr"><div class="k">掃描 QR code</div>${qrImg(url)}<div class="k">或者輸入房間號碼</div><div class="code">${S.room?esc(S.room.code):'----'}</div><small>${esc(url.replace(/^https:\/\//,'').replace(/\?.*/,''))}</small></div>
+  <div class="jright">${un.length?`<div class="lobby"><b>${S.join.mode==='random'?'等緊抽隊':'未揀隊'}</b>${un.map(p=>`<span>${esc(p.name)}</span>`).join('')}</div>`:''}
+  <div class="jteams">${n.map((x,i)=>{const m=ps.filter(p=>p.team===i);return `<div class="jt"><img class="hang" src="${bub(i)}" alt="">${S.join.locked?'<span class="jlock">已鎖定</span>':''}<h2>${esc(x)}</h2><div class="cnt">${m.length} 人</div><ul>${m.map(li).join('')}</ul></div>`}).join('')}</div></div></div>`;
+ }
  if(S.scr==='r1'){
   const r=S.r1,list=R1Q(r.team),q=list[r.pos];
   let body;
@@ -370,9 +412,9 @@ function stageHTML(){
   const keys=`<div class="keys">${n.map((x,i)=>`<span class="key${r.out.includes(i)?' out':''}"><b>${KEYS[i]}</b>${esc(x)}</span>`).join('')}</div>`;
   return `<div class="bar" style="grid-template-columns:1fr auto"><div><div class="kick">第二回合・搶答・第 ${r.qi+1} 題</div><div class="who">${esc(q.cat)}</div></div>${keys}</div>
   <div class="main"><div class="frame"><div class="pic pop" data-k="${r.qi}"><img src="${q.q}" alt="題目" class="${r.ph==='reveal'?'off':''}"><img src="${q.a}" alt="答案" class="${r.ph==='reveal'?'glow':'off'}"></div>
-  ${r.ph==='buzzed'?`<div class="buzzed"><div><img src="${bub(r.buzz)}" alt=""><b>${esc(n[r.buzz])}</b><span>搶到！請作答</span></div></div>`:''}
+  ${r.ph==='buzzed'?`<div class="buzzed"><div><img src="${bub(r.buzz)}" alt=""><b>${esc(n[r.buzz])}</b><span>${r.bname?esc(r.bname)+' ':''}搶到！請作答</span></div></div>`:''}
   ${r.ph==='reveal'?`<div class="ans${r.win<0?' miss':''}">${ico(r.win<0?'eye':'check')}${esc(q.ans)}${r.win>=0?`・${esc(n[r.win])} +${S.cfg.p2}`:''}</div>`:''}</div></div>
-  ${r.ph==='open'?`<div class="open">邊樣嘢唔見咗？知道就即刻撳掣！</div>`:''}`;
+  ${r.ph==='open'?`<div class="open">邊樣嘢唔見咗？知道就即刻${S.room?'用手機':''}撳掣！</div>`:''}`;
  }
  if(S.scr==='r3'){
   const r=S.r3,p=BANK.r3[r.pi];
@@ -390,6 +432,9 @@ function stageHTML(){
  return '';
 }
 let lastKey={};
+const seen=new Set();let seenDraw=null;const qrCache={};
+function qrImg(url){if(!url)return '';if(!window.qrcode)return `<div style="font:800 2.4cqh var(--sans);overflow-wrap:anywhere">${esc(url)}</div>`;
+ if(!qrCache[url]){const q=window.qrcode(0,'M');q.addData(url);q.make();qrCache[url]=q.createDataURL(8,2)}return `<img src="${qrCache[url]}" alt="加入遊戲嘅 QR code">`}
 function drawStage(el,isScreen){
  const html=LIGHTS+stageHTML()+GROUND+(isScreen?'<canvas id="snow"></canvas>':'');
  const key=el.id;
@@ -433,7 +478,46 @@ let busy=null;
 function sync(){persist();send({type:'state',S});drawStage($('pstage'),false);renderCtl();renderScores()}
 function startT(t){if(t.run||t.left<=0)return;t.end=Date.now()+t.left*1000;t.run=true}
 function pauseT(t){if(!t.run)return;t.left=Math.max(0,tLeft(t));t.run=false}
-function go(scr){clearTimeout(busy);S.scr=scr;sync()}
+function go(scr){clearTimeout(busy);if(S.scr==='r2'&&scr!=='r2'&&S.room)host({buzz_open:null});S.scr=scr;sync()}
+
+/* ---- phones (Supabase) ---- */
+let sb=null,pollT=null;
+function supaInit(){
+ if(sb||!S.room||!window.supabase)return;
+ sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{realtime:{params:{eventsPerSecond:20}}});
+ const c=S.room.code;
+ sb.channel('host-'+c).on('postgres_changes',{event:'*',schema:'public',table:'mx_players',filter:'room=eq.'+c},()=>fetchPlayers())
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'mx_rooms',filter:'room=eq.'+c},p=>onRoom(p.new)).subscribe();
+ fetchPlayers();
+ clearInterval(pollT);pollT=setInterval(()=>{if(S.scr==='join')fetchPlayers();if(S.scr==='r2'&&S.r2.ph==='open')pollRoom()},1500);
+}
+let fpT=null;
+function fetchPlayers(){clearTimeout(fpT);fpT=setTimeout(async()=>{if(!sb)return;const {data}=await sb.from('mx_players').select('id,name,team,created_at').eq('room',S.room.code).order('created_at');
+ if(data&&JSON.stringify(data)!==JSON.stringify(S.players)){S.players=data;sync()}},120)}
+async function pollRoom(){if(!sb)return;const {data}=await sb.from('mx_rooms').select('*').eq('room',S.room.code).maybeSingle();if(data)onRoom(data)}
+function onRoom(row){const r=S.r2,w=row&&row.buzz_winner;
+ if(S.scr==='r2'&&r.ph==='open'&&w&&w.q===r.qkey&&w.name&&!r.out.includes(w.team)){r.buzz=w.team;r.bname=w.name;r.ph='buzzed';play('buzz');sync()}}
+async function host(patch){if(!sb||!S.room)return;const {error}=await sb.rpc('mx_host',{p_room:S.room.code,p_key:S.room.key,p_patch:patch});if(error)console.warn(error)}
+async function assign(list){if(!sb)return;await sb.rpc('mx_host_assign',{p_room:S.room.code,p_key:S.room.key,p_assign:list});fetchPlayers()}
+async function openRoom(fresh){
+ if(!window.supabase){S.scr='join';sync();return}
+ if(S.room&&!fresh){supaInit();host({names:S.names,mode:S.join.mode,locked:S.join.locked});go('join');return}
+ const L='ABCDEFGHJKLMNPQRSTUVWXYZ',key=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+ sb=null;
+ for(let t=0;t<5;t++){const code=Array.from({length:4},()=>L[Math.floor(Math.random()*L.length)]).join('');
+  const c=window.supabase.createClient(SUPA_URL,SUPA_KEY);
+  const {error}=await c.rpc('mx_create_room',{p_room:code,p_key:key,p_names:S.names});
+  if(!error){S.room={code,key};S.players=[];S.join={mode:S.join.mode||'pick',locked:false,drawAt:0,order:[]};supaInit();host({mode:S.join.mode,locked:false});go('join');return}}
+ alert2('開唔到房間，請檢查網絡再試。');
+}
+function alert2(m){const c=$('ctl');c.insertAdjacentHTML('afterbegin',`<p class="note" style="color:var(--gold-s)">${esc(m)}</p>`)}
+function setMode(m){S.join.mode=m;host({mode:m});sync()}
+function setLock(v){S.join.locked=v;host({locked:v});sync()}
+function drawTeams(){const ids=S.players.map(p=>p.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+ const off=Math.floor(Math.random()*3),list=ids.map((id,i)=>({id,team:(i+off)%3}));
+ S.players=S.players.map(p=>({...p,team:list.find(x=>x.id===p.id).team}));S.join.order=ids;S.join.drawAt=Date.now();play('reveal');sync();assign(list)}
+function movePlayer(id,team){const p=S.players.find(x=>x.id===id);if(!p)return;if(team<0)S.players=S.players.filter(x=>x.id!==id);else p.team=team;sync();assign([{id,team}])}
+function r2Remote(){if(!S.room)return;const r=S.r2;if(r.ph==='open'){r.qkey=r.qi+'-'+Date.now().toString(36);host({buzz_open:r.qkey,out_teams:r.out})}else host({buzz_open:null})}
 
 /* round 1 */
 function r1Start(team){const r=S.r1;Object.assign(r,{team,pos:0,got:0,ph:'ready',miss:false,t:T(S.cfg.r1s)});go('r1')}
@@ -445,15 +529,15 @@ function r1Skip(){const r=S.r1;if(r.ph!=='play')return;play('thud');clearTimeout
 function r1End(){const r=S.r1;clearTimeout(busy);pauseT(r.t);r.ph='done';r.played[r.team]=r.got;play('end');sync()}
 
 /* round 2 */
-function r2Start(){go('r2')}
+function r2Start(){go('r2');if(S.r2.ph==='open')r2Remote()}
 function hitKey(k){
  if(k===' '){if(S.scr==='r1')r1Go();else if(S.scr==='r3')r3Go();return}
  const i=KEYS.indexOf(k);if(i<0||S.scr!=='r2')return;const r=S.r2;
- if(r.ph!=='open'||r.out.includes(i))return;r.buzz=i;r.ph='buzzed';play('buzz');sync()}
-function r2Right(){const r=S.r2;if(r.ph!=='buzzed')return;S.scores[r.buzz]+=S.cfg.p2;r.win=r.buzz;r.ph='reveal';play('ding');r.done[r.qi]=1;sync()}
-function r2Wrong(){const r=S.r2;if(r.ph!=='buzzed')return;r.out.push(r.buzz);r.buzz=-1;play('thud');r.ph=r.out.length>=3?'reveal':'open';if(r.ph==='reveal'){r.win=-1;r.done[r.qi]=1}sync()}
-function r2Show(){const r=S.r2;r.win=-1;r.buzz=-1;r.ph='reveal';r.done[r.qi]=1;play('reveal');sync()}
-function r2Go(i){const r=S.r2;Object.assign(r,{qi:i,ph:'open',buzz:-1,out:[],win:-1});sync()}
+ if(r.ph!=='open'||r.out.includes(i))return;r.buzz=i;r.bname='';r.ph='buzzed';play('buzz');sync();if(S.room)host({winner:{team:i,name:'',q:r.qkey}})}
+function r2Right(){const r=S.r2;if(r.ph!=='buzzed')return;S.scores[r.buzz]+=S.cfg.p2;r.win=r.buzz;r.ph='reveal';play('ding');r.done[r.qi]=1;sync();r2Remote()}
+function r2Wrong(){const r=S.r2;if(r.ph!=='buzzed')return;r.out.push(r.buzz);r.buzz=-1;play('thud');r.ph=r.out.length>=3?'reveal':'open';if(r.ph==='reveal'){r.win=-1;r.done[r.qi]=1}r.bname='';sync();r2Remote()}
+function r2Show(){const r=S.r2;r.win=-1;r.buzz=-1;r.ph='reveal';r.done[r.qi]=1;play('reveal');sync();r2Remote()}
+function r2Go(i){const r=S.r2;Object.assign(r,{qi:i,ph:'open',buzz:-1,out:[],win:-1,bname:''});sync();r2Remote()}
 
 /* round 3 */
 function r3Load(i){const r=S.r3;Object.assign(r,{pi:i,shown:[],who:[],ph:'ready',t:T(S.cfg.r3s),pick:-1});}
@@ -480,6 +564,8 @@ function renderCtl(){
  const c=$('ctl'),n=S.names;let h='';
  if(S.scr==='board'||S.scr==='winner'){
   h=`<h2>揀回合<small>${S.scr==='winner'?'冠軍畫面播緊。':'計分板而家喺投影幕上面。'}</small></h2>
+  <span class="lbl">手機搶答（可選）</span>
+  <div class="btns"><button class="btn ivory grow" type="button" data-a="join">${S.room?`返去加入畫面・房間 ${esc(S.room.code)}・${(S.players||[]).length} 人`:'開放手機加入'}</button></div>
   <span class="lbl">第一回合・限時挑戰（每隊輪流）</span>
   <div class="btns">${n.map((x,i)=>{const p=S.r1.played[i];return `<button class="btn ${p==null?'gold':'done'} grow" type="button" data-a="r1" data-i="${i}"><img src="${bub(i)}" alt="" style="width:22px">${esc(x)}${p==null?'':`・答啱 ${p} 題`}</button>`}).join('')}</div>
   <span class="lbl">第二回合・搶答</span>
@@ -489,6 +575,21 @@ function renderCtl(){
   <span class="lbl">完場</span>
   <div class="btns"><button class="btn green grow" type="button" data-a="win">${ico('crown')}宣佈冠軍</button>${S.scr==='winner'?`<button class="btn ghost" type="button" data-a="board">返計分板</button>`:''}</div>
   <p class="note">而家得 <b>${BANK.r1.length+BANK.r2.length+BANK.r3.length} 條示範題目</b>，全部圖做好之後會加入去。</p>`;
+ }
+ else if(S.scr==='join'){
+  const ps=S.players||[],J=S.join;
+  if(!window.supabase){h=`<h2>手機搶答</h2><p class="note">載入唔到手機搶答功能，請確認有網絡，再重新載入呢頁。鍵盤搶答（A、G、L）照用得。</p><div class="btns"><button class="btn gold grow" type="button" data-a="board">${ico('home')}返計分板</button></div>`}
+  else{
+  const row=p=>`<div class="prow"><span>${esc(p.name)}</span>${n.map((x,i)=>`<button type="button" class="${p.team===i?'cur':''}" data-a="mv" data-id="${esc(p.id)}" data-i="${i}" aria-label="搬去${esc(x)}"><img src="${bub(i)}" alt="">${i+1}</button>`).join('')}<button type="button" data-a="mv" data-id="${esc(p.id)}" data-i="-1" aria-label="移除 ${esc(p.name)}">${ico('x')}</button></div>`;
+  const grp=(t,list)=>list.length?`<div class="pgrp"><h3>${t}・${list.length} 人</h3>${list.map(row).join('')}</div>`:'';
+  h=`<h2>手機加入・房間 ${S.room?esc(S.room.code):''}<small>${ps.length} 人已加入。投影幕顯示緊 QR code。</small></h2>
+  <span class="lbl">分隊方法</span>
+  <div class="seg"><button class="btn ${J.mode==='pick'?'gold on':'ghost'}" type="button" data-a="mode" data-m="pick" ${J.locked?'disabled':''}>自己揀</button><button class="btn ${J.mode==='random'?'gold on':'ghost'}" type="button" data-a="mode" data-m="random" ${J.locked?'disabled':''}>隨機抽</button></div>
+  ${J.mode==='random'?`<div class="btns"><button class="btn green grow" type="button" data-a="draw" ${J.locked||!ps.length?'disabled':''}>${J.drawAt?'重新抽隊':'抽隊！'}</button></div>`:''}
+  ${grp('未分隊',ps.filter(p=>p.team==null))}${n.map((x,i)=>grp(esc(x),ps.filter(p=>p.team===i))).join('')}
+  ${ps.length?'':'<p class="note">等緊大家掃描 QR code…</p>'}
+  <div class="btns"><button class="btn ${J.locked?'ghost':'ivory'} grow" type="button" data-a="lock">${J.locked?'解鎖隊伍':'鎖定隊伍'}</button><button class="btn gold grow" type="button" data-a="board">${ico('home')}返計分板</button></div>
+  <p class="note">鎖定之後冇人可以再加入或者換隊，你仍然可以用上面嘅掣搬人。想清空重新開始：<button class="ib" style="min-height:34px" type="button" data-a="newroom">開新房間</button></p>`}
  }
  else if(S.scr==='r1'){
   const r=S.r1,list=R1Q(r.team),q=list[r.pos];
@@ -505,9 +606,9 @@ function renderCtl(){
  else if(S.scr==='r2'){
   const r=S.r2,q=BANK.r2[r.qi];
   if(q){
-   h=`<h2>第二回合・第 ${r.qi+1} / ${BANK.r2.length} 題<small>${r.ph==='open'?'等緊有人撳掣…':r.ph==='buzzed'?`${esc(n[r.buzz])} 搶到，等佢答。`:'已揭曉答案。'}</small></h2>${ansBox(q.ans,q.a)}`;
+   h=`<h2>第二回合・第 ${r.qi+1} / ${BANK.r2.length} 題<small>${r.ph==='open'?'等緊有人撳掣…':r.ph==='buzzed'?`${esc(n[r.buzz])}${r.bname?'・'+esc(r.bname):''} 搶到，等佢答。`:'已揭曉答案。'}</small></h2>${ansBox(q.ans,q.a)}`;
    if(r.ph==='buzzed')h+=`<div class="btns"><button class="btn green grow" type="button" data-a="r2ok">${ico('check')}答啱 +${S.cfg.p2}</button><button class="btn ivory grow" type="button" data-a="r2no">${ico('x')}答錯，其他隊再搶</button></div>`;
-   if(r.ph==='open')h+=`<span class="lbl">有人大聲叫咗？幫佢撳：</span><div class="btns">${teamBtns('r2buzz',' 搶到')}</div>`;
+   if(r.ph==='open')h+=`<span class="lbl">${S.room?'等緊手機搶答。':''}有人大聲叫咗？幫佢撳：</span><div class="btns">${teamBtns('r2buzz',' 搶到')}</div>`;
    h+=`<div class="btns">${r.ph!=='reveal'?`<button class="btn ghost grow" type="button" data-a="r2show">${ico('eye')}揭曉（唔計分）</button>`:''}<button class="btn ${r.ph==='reveal'?'gold':'ghost'} grow" type="button" data-a="r2next" ${r.qi+1>=BANK.r2.length?'disabled':''}>${ico('next')}下一題</button></div>`;
   }
   h+=`<span class="lbl">題目清單</span><ul class="list">${BANK.r2.map((x,i)=>`<li class="${i===r.qi?'cur':''} ${r.done[i]&&i!==r.qi?'used':''}"><img src="${x.q}" alt="">${i+1}. ${esc(x.ans)}<button class="ib" style="margin-left:auto;min-height:36px" type="button" data-a="r2go" data-i="${i}">跳去</button></li>`).join('')}</ul>
@@ -535,7 +636,7 @@ if(!SCREEN){
   ({r1:()=>r1Start(i),r1go:r1Go,r1ok:r1Right,r1skip:r1Skip,r1show:r1Show,r1end:r1End,
     r2s:r2Start,r2ok:r2Right,r2no:r2Wrong,r2show:r2Show,r2next:()=>r2Go(S.r2.qi+1),r2go:()=>r2Go(i),r2buzz:()=>hitKey(KEYS[i]),
     r3s:r3Start,r3go:r3Go,r3pick:()=>{S.r3.pick=i;renderCtl()},r3give:()=>r3Give(S.r3.pick,i),r3all:r3All,r3next:()=>{r3Load(S.r3.pi+1);sync()},
-    win:()=>{go('winner');play('win')},board:()=>go('board'),
+    win:()=>{go('winner');play('win')},join:()=>openRoom(false),newroom:()=>openRoom(true),mode:()=>setMode(b.dataset.m),lock:()=>setLock(!S.join.locked),draw:drawTeams,mv:()=>movePlayer(b.dataset.id,i),board:()=>go('board'),
     up:()=>{S.scores[i]++;sync()},dn:()=>{S.scores[i]=Math.max(0,S.scores[i]-1);sync()}}[a]||(()=>{}))()});
  addEventListener('keydown',e=>{if(e.target.closest('input')||!$('setup').hidden)return;const k=e.key.toUpperCase();
   if(k===' '){e.preventDefault();hitKey(' ')}else if(k==='ENTER'&&S.scr==='r1'){e.preventDefault();r1Right()}else if(KEYS.includes(k))hitKey(k)});
@@ -550,13 +651,14 @@ if(!SCREEN){
   const num=(id,d)=>{const v=parseInt($(id).value,10);return isNaN(v)?d:v};
   S.cfg={r1s:num('c1',90),p1:num('p1',1),p2:num('p2',2),r3s:num('c3',120),p3:num('p3',1)};
   if(S.r1.ph==='ready')S.r1.t=T(S.cfg.r1s);if(S.r3.ph==='ready')S.r3.t=T(S.cfg.r3s);
-  $('keyNote').textContent=S.names.map((x,i)=>`${x} ${KEYS[i]}`).join('・');$('setup').hidden=true;sync()};
+  $('keyNote').textContent=S.names.map((x,i)=>`${x} ${KEYS[i]}`).join('・');$('setup').hidden=true;sync();host({names:S.names})};
  $('resetAll').onclick=()=>{const names=S.names,cfg=S.cfg;S=fresh();S.names=names;S.cfg=cfg;S.r1.t=T(cfg.r1s);S.r3.t=T(cfg.r3s);$('setup').hidden=true;sync()};
  /* a "become the screen" switch for the second tab */
  $('host').querySelector('.tools').insertAdjacentHTML('beforeend','<button class="ib" id="bBecome" type="button">轉做觀眾畫面</button>');
  $('bBecome').onclick=()=>{location.hash='screen';location.reload()};
  $('wrap').remove();
  sync();
+ if(S.room)supaInit();
  /* preload images */
  [...BANK.r1,...BANK.r2].forEach(q=>{new Image().src=q.q;new Image().src=q.a});BANK.r3.forEach(p=>[p.base,...p.layers.map(l=>l.src)].forEach(s=>new Image().src=s));
 }else{
