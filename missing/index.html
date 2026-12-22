@@ -394,7 +394,7 @@ function stageHTML(){
   if(S.join.drawAt!==seenDraw){seenDraw=S.join.drawAt;seen.clear()}
   const ord=S.join.order||[],li=p=>{const fresh=!seen.has(p.id);seen.add(p.id);const k=ord.indexOf(p.id);return `<li class="${fresh?'new':''}" style="${fresh&&k>=0?`animation-delay:${k*.22}s`:''}">${esc(p.name)}</li>`};
   return `<div class="bar" style="grid-template-columns:1fr auto;min-height:10cqh"><div><div class="kick">手機搶答・加入遊戲</div><div class="who">${S.join.mode==='random'?'用手機掃描，等抽隊':'用手機掃描，揀你嘅隊'}</div></div><div class="tally"><div class="n" style="font-size:8cqh">${ps.length}</div><small>人已加入</small></div></div>
-  <div class="join"><div class="qr"><div class="k">掃描 QR code</div>${qrImg(url)}<div class="k">或者輸入房間號碼</div><div class="code">${S.room?esc(S.room.code):'----'}</div><small>${esc(url.replace(/^https:\/\//,'').replace(/\?.*/,''))}</small></div>
+  <div class="join"><div class="qr"><div class="k">掃描 QR code</div>${qrImg(url)}<div class="k">或者輸入房間號碼</div><div class="code">${S.room?esc(S.room.code):'----'}</div></div>
   <div class="jright">${un.length?`<div class="lobby"><b>${S.join.mode==='random'?'等緊抽隊':'未揀隊'}</b>${un.map(p=>`<span>${esc(p.name)}</span>`).join('')}</div>`:''}
   <div class="jteams">${n.map((x,i)=>{const m=ps.filter(p=>p.team===i);return `<div class="jt"><img class="hang" src="${bub(i)}" alt="">${S.join.locked?'<span class="jlock">已鎖定</span>':''}<h2>${esc(x)}</h2><div class="cnt">${m.length} 人</div><ul>${m.map(li).join('')}</ul></div>`}).join('')}</div></div></div>`;
  }
