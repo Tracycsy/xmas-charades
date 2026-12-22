@@ -341,8 +341,6 @@ if(!ok)setTimeout(()=>pin.focus(),100);
    <label>第一回合每隊時間（秒，預設 120）<input id="c1" type="number" min="10" max="900"></label>
    <label>第一回合每題分數<input id="p1" type="number" min="0" max="20"></label>
    <label>第二回合每題分數<input id="p2" type="number" min="0" max="20"></label>
-   <label>第三回合時間（秒）<input id="c3" type="number" min="10" max="900"></label>
-   <label>第三回合每樣分數<input id="p3" type="number" min="0" max="20"></label>
   </div>
   <div class="btns">
    <button class="btn gold grow" type="submit">儲存</button>
@@ -423,12 +421,7 @@ const BANK={
   {q:'img/avengers-title.jpg',a:'img/avengers.jpg',ans:'AVENGERS',ask:'呢張海報係乜嘢戲？',grp:'movie'},
   {q:'img/chiikawa-q.jpg',a:'img/chiikawa.jpg',ans:'Chiikawa',ask:'中間唔見咗邊個？',grp:'cartoon',last:true}
  ],
- r3:[
-  {base:'img/fire-base.png',full:'img/fire.png',cat:'政府部門標誌',layers:[
-    {src:'img/fire-l-axes.png',ans:'兩把斧頭'},{src:'img/fire-l-torch.png',ans:'火炬'},{src:'img/fire-l-words.png',ans:'FIRE SERVICES 英文字'}]},
-  {base:'img/avengers-base.jpg',full:'img/avengers.jpg',cat:'電影海報',layers:[
-    {src:'img/avengers-l-title.png',ans:'戲名 AVENGERS'},{src:'img/avengers-l-hammer.png',ans:'雷神鎚'},{src:'img/avengers-l-marvel.png',ans:'MARVEL 標誌'}]}
- ]
+ r3:[]
 };
 const KEYS=['A','G','L'];
 const COLORS=['#B5121B','#D5DDE0','#D4AF37'];
@@ -450,13 +443,13 @@ if(SCREEN)document.body.classList.add('screen');
 
 /* ================= state ================= */
 const T=s=>({left:s,end:0,run:false,tot:s});
-const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],cfg:{r1s:120,p1:1,p2:2,r3s:120,p3:1,v:3},
+const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],cfg:{r1s:120,p1:1,p2:2,v:3},
  scr:'board',fx:0,room:null,players:[],join:{mode:'pick',locked:false,drawAt:0,order:[]},
  r1:{team:0,list:[],pos:0,got:0,ph:'ready',t:T(120),played:[null,null,null],used:{}},
  r2:{qi:0,ph:'open',buzz:-1,out:[],done:[],qkey:'',bname:'',pool:null},
  r3:{pi:0,shown:[],who:[],ph:'ready',t:T(120),done:[]}});
 let S=fresh();
-function load(d){if(d&&Array.isArray(d.names)){S=Object.assign(fresh(),d);if((S.cfg.v||0)<3){S.cfg.r1s=120;S.cfg.v=3;if(S.r1.ph==='ready')S.r1.t=T(120)}S.r1.used=S.r1.used||{};for(const k of['r1','r3'])if(S[k].t.run){S[k].t.left=Math.max(0,tLeft(S[k].t));S[k].t.run=false}}}
+function load(d){if(d&&Array.isArray(d.names)){S=Object.assign(fresh(),d);if((S.cfg.v||0)<3){S.cfg.r1s=120;S.cfg.v=3;if(S.r1.ph==='ready')S.r1.t=T(120)}S.r1.used=S.r1.used||{};if(S.scr==='r3')S.scr='board';for(const k of['r1','r3'])if(S[k].t.run){S[k].t.left=Math.max(0,tLeft(S[k].t));S[k].t.run=false}}}
 if(!SCREEN){
  const hot=window.claude?.hot;
  let d=null;try{d=JSON.parse(localStorage.getItem(STORE)||'null')}catch(e){}
@@ -756,11 +749,9 @@ function renderCtl(){
   <span class="lbl">第二回合・搶答</span>
   <div class="btns"><button class="btn gold grow" type="button" data-a="r2s">${S.r2.pool&&(S.r2.qi>0||S.r2.done.some(Boolean))?`繼續第二回合（第 ${S.r2.qi+1} / ${S.r2.pool.length} 題）`:`開始第二回合（${buildPool().length} 題，搶到題目用晒為止）`}</button></div>
   ${S.r1.played.some(x=>x==null)?'<p class="note">建議三隊都玩完第一回合先開始，咁第一回合未用嘅題目先會加入第二回合。</p>':''}
-  <span class="lbl">加碼・逐樣揭曉（可選）</span>
-  <div class="btns"><button class="btn ghost grow" type="button" data-a="r3s">開始逐樣揭曉（${BANK.r3.length} 幅圖）</button></div>
   <span class="lbl">完場</span>
   <div class="btns"><button class="btn green grow" type="button" data-a="win">${ico('crown')}宣佈冠軍</button>${S.scr==='winner'?`<button class="btn ghost" type="button" data-a="board">返計分板</button>`:''}</div>
-  <p class="note">而家得 <b>${BANK.r1.length+BANK.r2.length+BANK.r3.length} 條示範題目</b>，全部圖做好之後會加入去。</p>`;
+  <p class="note">題庫一共 <b>${BANK.r1.length+BANK.r2.length} 題</b>：第一回合 ${BANK.r1.length} 題，第二回合 ${BANK.r2.length} 題，再加第一回合冇出過嘅。</p>`;
  }
  else if(S.scr==='join'){
   const ps=S.players||[],J=S.join;
@@ -830,16 +821,16 @@ if(!SCREEN){
  $('bBoard').onclick=()=>go('board');
  $('bScreen').onclick=()=>{let w=null;try{w=window.open(location.href.split('#')[0]+'#screen','missing-screen')}catch(e){}$('howto').hidden=false};
  /* setup */
- const fill=()=>{S.names.forEach((x,i)=>$('n'+i).value=x);$('c1').value=S.cfg.r1s;$('p1').value=S.cfg.p1;$('p2').value=S.cfg.p2;$('c3').value=S.cfg.r3s;$('p3').value=S.cfg.p3};
+ const fill=()=>{S.names.forEach((x,i)=>$('n'+i).value=x);$('c1').value=S.cfg.r1s;$('p1').value=S.cfg.p1;$('p2').value=S.cfg.p2};
  $('bSet').onclick=()=>{fill();$('setup').hidden=false;$('n0').focus()};
  $('setClose').onclick=()=>{$('setup').hidden=true};
  $('setForm').onsubmit=e=>{e.preventDefault();S.names=[0,1,2].map(i=>$('n'+i).value.trim()||fresh().names[i]);
   const num=(id,d)=>{const v=parseInt($(id).value,10);return isNaN(v)?d:v};
-  S.cfg={r1s:num('c1',90),p1:num('p1',1),p2:num('p2',2),r3s:num('c3',120),p3:num('p3',1)};
-  if(S.r1.ph==='ready')S.r1.t=T(S.cfg.r1s);if(S.r3.ph==='ready')S.r3.t=T(S.cfg.r3s);
+  S.cfg={r1s:num('c1',120),p1:num('p1',1),p2:num('p2',2),v:3};
+  if(S.r1.ph==='ready')S.r1.t=T(S.cfg.r1s);
   $('keyNote').textContent=S.names.map((x,i)=>`${x} ${KEYS[i]}`).join('・');$('setup').hidden=true;sync();host({names:S.names})};
  $('newLink').onclick=()=>{let c;do{c=String(1000+Math.floor(Math.random()*9000))}while(c===S.link);S.link=c;linkRemote(c);$('lcode').textContent=c;$('setup').hidden=true;$('howto').hidden=false;sync()};
- $('resetAll').onclick=()=>{const names=S.names,cfg=S.cfg,link=S.link;S=fresh();S.names=names;S.cfg=cfg;S.link=link;S.r1.t=T(cfg.r1s);S.r3.t=T(cfg.r3s);$('setup').hidden=true;sync()};
+ $('resetAll').onclick=()=>{const names=S.names,cfg=S.cfg,link=S.link;S=fresh();S.names=names;S.cfg=cfg;S.link=link;S.r1.t=T(cfg.r1s);$('setup').hidden=true;sync()};
  /* a "become the screen" switch for the second tab */
  $('host').querySelector('.tools').insertAdjacentHTML('beforeend','<button class="ib" id="bBecome" type="button">轉做觀眾畫面</button>');
  $('bBecome').onclick=()=>{location.hash='screen';location.reload()};
@@ -850,10 +841,10 @@ if(!SCREEN){
  sync();
  if(S.room)supaInit();
  /* preload images */
- [...BANK.r1,...BANK.r2].forEach(q=>{new Image().src=q.q;new Image().src=q.a});BANK.r3.forEach(p=>[p.base,...p.layers.map(l=>l.src)].forEach(s=>new Image().src=s));
+ [...BANK.r1,...BANK.r2].forEach(q=>{new Image().src=q.q;new Image().src=q.a});
 }else{
  $('host').remove();$('setup').remove();
- [...BANK.r1,...BANK.r2].forEach(q=>{new Image().src=q.q;new Image().src=q.a});BANK.r3.forEach(p=>[p.base,...p.layers.map(l=>l.src)].forEach(s=>new Image().src=s));
+ [...BANK.r1,...BANK.r2].forEach(q=>{new Image().src=q.q;new Image().src=q.a});
 }
 addEventListener('hashchange',()=>location.reload());
 }
