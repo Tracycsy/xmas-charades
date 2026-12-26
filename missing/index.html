@@ -429,6 +429,7 @@ const BANK={
   {q:'img/shop-711-q.jpg',a:'img/shop-711.jpg',ans:'7-Eleven',ask:'呢間係乜嘢舖頭？',grp:'shop'},
   {q:'img/shop-daiso-q.jpg',a:'img/shop-daiso.jpg',ans:'DAISO',ask:'呢間係乜嘢舖頭？',grp:'shop'},
   {q:'img/aia-tower-q.jpg',a:'img/aia-tower.jpg',ans:'友邦大廈',ask:'張相少咗啲乜嘢？',grp:'hk'},
+  {q:'img/poster-jer-q.jpg',a:'img/poster-jer.jpg',ans:'姜濤',ask:'張海報少咗邊個？',grp:'celeb'},
   {q:'img/meme-ugly-q.jpg',a:'img/meme-ugly.jpg',ans:'「醜」字',ask:'苑瓊丹張紙上面少咗啲咩呢？',grp:'meme'},
   {q:'img/avengers-title.jpg',a:'img/avengers.jpg',ans:'AVENGERS',ask:'呢張海報係乜嘢戲？',grp:'movie'},
   {q:'img/chiikawa-q.jpg',a:'img/chiikawa.jpg',ans:'Chiikawa',ask:'中間唔見咗邊個？',grp:'cartoon',last:true}
@@ -532,7 +533,7 @@ const R1I=team=>BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N);
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
 /* friends' photos live encrypted in p/*.bin; the key comes from Supabase only after the PIN is checked */
-const BUILD='20261224c';
+const BUILD='20261226a';
 const PRIV=[];let privState='none';const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const PSTUB={q:BLANK,a:BLANK,ans:'（私人相片未載入）',ask:'相片載入中…',grp:'party',stub:true};
 async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e){}if(!k||privState==='loading'||privState==='ok')return;privState='loading';
