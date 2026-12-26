@@ -57,6 +57,21 @@ button{font:inherit;color:inherit}
 .reel>div:last-child{animation:land .6s 2.8s both}
 @keyframes reel{from{transform:translateY(0)}to{transform:translateY(calc(var(--n)*-17cqh))}}
 @keyframes land{0%{transform:scale(1)}40%{transform:scale(1.15);color:var(--green,#1F7A52)}100%{transform:scale(1);color:#1F7A52}}
+.gnext{font:800 3.6cqh var(--sans);color:var(--champ);animation:gin .5s 3s both}.gnext b{color:var(--gold-s)}
+@keyframes gin{from{opacity:0;transform:translateY(1cqh)}to{opacity:1;transform:none}}
+.ph{flex:1;position:relative;display:grid;place-items:center;text-align:center;color:var(--ivory);overflow:hidden}
+.phfr{position:absolute;inset:4cqh 3cqw;border:.6cqh solid var(--gold);border-radius:3cqh;box-shadow:inset 0 0 0 1.4cqh rgba(78,7,11,.35),inset 0 0 0 1.8cqh rgba(212,175,55,.5),0 0 6cqh rgba(243,220,138,.35)}
+.phin{position:relative;display:flex;flex-direction:column;align-items:center;gap:1.6cqh}
+.phk{font:italic 400 6cqh var(--serif);color:var(--gold-s);letter-spacing:.06em}
+.pht{font:900 18cqh/1 var(--sans);text-shadow:0 1.2cqh 0 rgba(0,0,0,.22)}
+.pht2{font:400 8cqh/1 var(--serif)}.pht2 em{color:var(--gold-s);font-style:normal}
+.phs{margin-top:1cqh;padding:1.2cqh 3cqw;border-radius:99px;background:rgba(78,7,11,.5);font:800 3.6cqh var(--sans);color:var(--champ)}
+.phorn{position:absolute;top:0;display:flex;flex-direction:column;align-items:center;transform-origin:top center;animation:sway 4s ease-in-out infinite}
+.phorn i{width:.3cqh;height:var(--l);background:var(--gold)}.phorn img{width:9cqh;margin-top:-.4cqh;filter:drop-shadow(0 1cqh 1.4cqh rgba(0,0,0,.35))}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.phst{position:absolute;color:var(--gold-s);animation:tw 3s ease-in-out infinite;opacity:.8}
+@keyframes tw{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.phorn,.phst,.gnext{animation:none}}
 .gdone{list-style:none;margin:1cqh 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:1cqh 1.6cqw;max-width:88%}
 .gdone li{display:flex;gap:.8cqw;align-items:center;padding:.8cqh 1.8cqw;border-radius:99px;background:rgba(78,7,11,.45);font:800 2.8cqh var(--sans)}.gdone span{color:var(--gold-s)}
 .gdone.all li{font-size:3.4cqh}
@@ -471,13 +486,13 @@ if(SCREEN)document.body.classList.add('screen');
 
 /* ================= state ================= */
 const T=s=>({left:s,end:0,run:false,tot:s});
-const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],mvp:{},gift:{text:'',loop:null,step:-1},cfg:{r1s:120,p1:1,p2:2,v:3},
+const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],mvp:{},gift:{text:'',order:[],start:-1,cur:-1,key:'',phase:'idle',at:0},cfg:{r1s:120,p1:1,p2:2,v:3},
  scr:'board',fx:0,room:null,players:[],join:{mode:'pick',locked:false,drawAt:0,order:[]},
  r1:{team:0,list:[],pos:0,got:0,ph:'ready',t:T(120),played:[null,null,null],used:{}},
  r2:{qi:0,ph:'open',buzz:-1,out:[],done:[],qkey:'',bname:'',pool:null},
  r3:{pi:0,shown:[],who:[],ph:'ready',t:T(120),done:[]}});
 let S=fresh();
-function load(d){if(d&&Array.isArray(d.names)){S=Object.assign(fresh(),d);if((S.cfg.v||0)<3){S.cfg.r1s=120;S.cfg.v=3;if(S.r1.ph==='ready')S.r1.t=T(120)}S.r1.used=S.r1.used||{};S.mvp=S.mvp||{};S.gift=S.gift||{text:'',loop:null,step:-1};if(S.scr==='r3')S.scr='board';for(const k of['r1','r3'])if(S[k].t.run){S[k].t.left=Math.max(0,tLeft(S[k].t));S[k].t.run=false}}}
+function load(d){if(d&&Array.isArray(d.names)){S=Object.assign(fresh(),d);if((S.cfg.v||0)<3){S.cfg.r1s=120;S.cfg.v=3;if(S.r1.ph==='ready')S.r1.t=T(120)}S.r1.used=S.r1.used||{};S.mvp=S.mvp||{};S.gift=S.gift&&S.gift.phase?S.gift:{text:'',order:[],start:-1,cur:-1,key:'',phase:'idle',at:0};if(S.scr==='r3')S.scr='board';for(const k of['r1','r3'])if(S[k].t.run){S[k].t.left=Math.max(0,tLeft(S[k].t));S[k].t.run=false}}}
 if(!SCREEN){
  const hot=window.claude?.hot;
  let d=null;try{d=JSON.parse(localStorage.getItem(STORE)||'null')}catch(e){}
@@ -548,7 +563,7 @@ const R1I=team=>{const l=BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
 /* friends' photos live encrypted in p/*.bin; the key comes from Supabase only after the PIN is checked */
-const BUILD='20261226e';
+const BUILD='20261226f';
 const PRIV=[];let privState='none';const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const PSTUB={q:BLANK,a:BLANK,ans:'（私人相片未載入）',ask:'相片載入中…',grp:'party',stub:true};
 async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e){}if(!k||privState==='loading'||privState==='ok')return;privState='loading';
@@ -639,16 +654,25 @@ function stageHTML(){
  }
  if(S.scr==='gift'){
   const g=S.gift,{names}=giftParse(g.text||GIFTDEF),n=names.length;
-  const chips=names.map(x=>`<span class="gchip">${esc(x)}</span>`).join('');
-  if(!g.loop||g.step<0)return `<div class="gx"><div class="gk">聖誕交換禮物</div><div class="gt">${g.loop?'抽好喇！準備揭曉':'準備抽籤'}</div><div class="gchips">${chips}</div><div class="gs">冇人會抽到自己或者另一半嘅禮物</div></div>`;
-  if(g.step>=n)return `<div class="gx"><div class="gk">交換禮物</div><div class="gt">全部送晒！聖誕快樂</div><ol class="gdone all">${g.loop.map((x,k)=>`<li><b>${esc(names[x])}</b><span>➜</span><b>${esc(names[g.loop[(k+1)%n]])}</b></li>`).join('')}</ol></div><div class="conf">${reduce?'':Array.from({length:60},(_,i)=>{const r=k=>((Math.sin(i*12.9898+k*78.233)*43758.5453)%1+1)%1;return `<i style="left:${(r(1)*100).toFixed(1)}%;background:${['#D4AF37','#F3DC8A','#FFFDF6','#1F7A52','#D3242C'][i%5]};width:${(1+r(2)*.8).toFixed(2)}cqh;animation-duration:${(3.2+r(3)*3).toFixed(2)}s;animation-delay:${(-r(4)*6).toFixed(2)}s"></i>`}).join('')}</div>`;
-  const giver=names[g.loop[g.step]],rx=g.loop[(g.step+1)%n],recv=names[rx];
-  /* reel: the same pseudo-random order on console and projector, landing on the receiver */
-  const seed=k=>((Math.sin((g.step+1)*91.7+k*12.3)*43758.5453)%1+1)%1;const others=names.filter((_,i)=>i!==rx);
-  const reel=[];for(let k=0;k<22;k++)reel.push(others[Math.floor(seed(k)*others.length)]);reel.push(recv);
-  return `<div class="gx"><div class="gk">第 ${g.step+1} / ${n} 份禮物</div><div class="gt"><b>${esc(giver)}</b> 嘅禮物送俾……</div>
-  <div class="reelw" data-k="${g.step}"><div class="reel${reduce?' still':''}" style="--n:${reel.length-1}">${reel.map(x=>`<div>${esc(x)}</div>`).join('')}</div></div>
-  <ol class="gdone">${g.loop.slice(0,g.step).map((x,k)=>`<li><b>${esc(names[x])}</b><span>➜</span><b>${esc(names[g.loop[k+1]])}</b></li>`).join('')}</ol></div>`;
+  const conf=reduce?'':Array.from({length:60},(_,i)=>{const r=k=>((Math.sin(i*12.9898+k*78.233)*43758.5453)%1+1)%1;return `<i style="left:${(r(1)*100).toFixed(1)}%;background:${['#D4AF37','#F3DC8A','#FFFDF6','#1F7A52','#D3242C'][i%5]};width:${(1+r(2)*.8).toFixed(2)}cqh;animation-duration:${(3.2+r(3)*3).toFixed(2)}s;animation-delay:${(-r(4)*6).toFixed(2)}s"></i>`}).join('');
+  const pairs=(list)=>`<ol class="gdone${list.length===n?' all':''}">${list.map(([a,b])=>`<li><b>${esc(names[a])}</b><span>➜</span><b>${esc(names[b])}</b></li>`).join('')}</ol>`;
+  if(g.phase==='idle')return `<div class="gx"><div class="gk">聖誕交換禮物</div><div class="gt">今晚嘅禮物會去邊？</div><div class="gchips">${names.map(x=>`<span class="gchip">${esc(x)}</span>`).join('')}</div><div class="gs">每人喺手機揀「我係邊個」，輪到你就撳掣抽</div></div>`;
+  if(g.phase==='done')return `<div class="gx"><div class="gk">交換禮物</div><div class="gt">全部抽晒！聖誕快樂</div>${pairs(g.order)}</div><div class="conf">${conf}</div>`;
+  /* reel: same pseudo-random order on console and projector (seeded by the turn), landing on the result */
+  const reelOf=(target,seedStr)=>{let h=0;for(const ch of seedStr)h=(h*31+ch.charCodeAt(0))|0;const sd=k=>((Math.sin(h*.001+k*12.3)*43758.5453)%1+1)%1;
+   const oth=names.filter(x=>x!==target);const r=[];for(let k=0;k<22;k++)r.push(oth.length?oth[Math.floor(sd(k)*oth.length)]:target);r.push(target);
+   return `<div class="reelw" data-k="${esc(seedStr)}"><div class="reel${reduce?' still':''}" style="--n:${r.length-1}">${r.map(x=>`<div>${esc(x)}</div>`).join('')}</div></div>`};
+  if(g.phase==='first'){const st=names[g.start];
+   return `<div class="gx"><div class="gk">聖誕交換禮物</div><div class="gt">邊個先開始？</div>${reelOf(st,'s'+g.key)}<div class="gnext" data-k="${esc(g.key)}"><b>${esc(st)}</b>，用手機撳掣，睇下你份禮物送俾邊個！</div></div>`}
+  const [a,b]=g.order[g.order.length-1],k=g.order.length,fin=k>=n;
+  return `<div class="gx"><div class="gk">第 ${k} / ${n} 份禮物</div><div class="gt"><b>${esc(names[a])}</b> 嘅禮物送俾……</div>${reelOf(names[b],'p'+k+names[a])}
+  <div class="gnext" data-k="${k}">${fin?'最後一份！':`下一位：<b>${esc(names[b])}</b> 用手機撳掣抽`}</div>${pairs(g.order.slice(0,-1))}</div>`;
+ }
+ if(S.scr==='photo'){
+  const orn=[[6,18,0],[15,30,1],[24,12,2],[76,14,0],[85,28,2],[94,16,1]];
+  return `<div class="ph"><div class="phfr"></div>${orn.map(([x,l,t],i)=>`<div class="phorn" style="left:${x}%;--l:${l}cqh;animation-delay:${(-i*.7).toFixed(1)}s"><i></i><img src="${bub(t)}" alt=""></div>`).join('')}
+  <div class="phin"><div class="phk">Merry Christmas</div><div class="pht">今晚食飯</div><div class="pht2">Christmas Party <em>2026</em></div><div class="phs">估下乜野唔見左</div></div>
+  ${Array.from({length:18},(_,i)=>{const r=k=>((Math.sin(i*7.77+k*3.1)*43758.5453)%1+1)%1;return `<span class="phst" style="left:${(4+r(1)*92).toFixed(1)}%;top:${(8+r(2)*80).toFixed(1)}%;animation-delay:${(-r(3)*3).toFixed(2)}s;font-size:${(2+r(4)*2.5).toFixed(1)}cqh">✦</span>`}).join('')}</div>`;
  }
  if(S.scr==='winner'){
   const top=Math.max(...S.scores),w=n.filter((_,i)=>S.scores[i]===top);
@@ -660,12 +684,24 @@ function stageHTML(){
 let GIFTDEF='';
 function giftParse(t){const names=[],partner={};(t||'').split(/\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{const parts=l.split(/[+＋]/).map(x=>x.trim()).filter(Boolean);
  const ids=parts.map(x=>{names.push(x);return names.length-1});if(ids.length===2){partner[ids[0]]=ids[1];partner[ids[1]]=ids[0]}});return{names,partner}}
-function giftDraw(){const g=S.gift;if(!g.text&&GIFTDEF)g.text=GIFTDEF;const{names,partner}=giftParse(g.text),n=names.length;if(n<3)return false;
- for(let t=0;t<20000;t++){const p=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
-  if(p.every((x,k)=>partner[x]!==p[(k+1)%n])){g.loop=p;g.step=-1;return true}}return false}
-function giftNext(){const g=S.gift;if(!g.loop)return;const n=g.loop.length;
- if(g.step>=n)return;g.step++;sync();
- if(g.step<n){play('roll');clearTimeout(giftNext.t);giftNext.t=setTimeout(()=>play('right'),2900)}else play('win')}
+/* live draw: each receiver is picked only when the giver presses; the loop is always kept finishable */
+function giftOK(g0,cur,left,partner){if(!left.length)return cur!==g0&&partner[cur]!==g0;
+ return left.some(c=>c!==cur&&partner[cur]!==c&&giftOK(g0,c,left.filter(x=>x!==c),partner))}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const gkey=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function giftPublish(){if(!S.room)return;const g=S.gift,{names}=giftParse(g.text),n=names.length,last=g.order[g.order.length-1];
+ host({gift:g.phase==='idle'?{names,turn:null,key:g.key,done:false}:{names,turn:g.phase==='done'||g.order.length>=n?null:names[g.cur],key:g.key,done:g.phase==='done'||g.order.length>=n,last:last?[names[last[0]],names[last[1]]]:null}})}
+function giftStart(){const g=S.gift;if(!g.text&&GIFTDEF)g.text=GIFTDEF;const{names,partner}=giftParse(g.text),n=names.length;if(n<3)return alert('名單最少要 3 個人');
+ const all=[...Array(n).keys()],ok=all.filter(st=>giftOK(st,st,all.filter(x=>x!==st),partner));if(!ok.length)return alert('呢個名單抽唔到（夫妻太多？）');
+ Object.assign(g,{order:[],start:pick(ok),key:gkey(),phase:'first',at:Date.now()});g.cur=g.start;sync();giftPublish();play('roll');setTimeout(()=>play('right'),2900)}
+function giftPress(who){const g=S.gift,{names,partner}=giftParse(g.text),n=names.length;
+ if(!(g.phase==='first'||g.phase==='go')||g.order.length>=n||names[g.cur]!==who)return;
+ const wait=g.at+3300-Date.now();if(wait>0){clearTimeout(giftPress.t);giftPress.t=setTimeout(()=>giftPress(who),wait);return}
+ const got=new Set(g.order.map(x=>x[1])),left=[...Array(n).keys()].filter(x=>x!==g.start&&!got.has(x)&&x!==g.cur);
+ let rx;if(!left.length)rx=g.start;else{const c=left.filter(x=>partner[g.cur]!==x&&giftOK(g.start,x,left.filter(y=>y!==x),partner));rx=pick(c)}
+ g.order.push([g.cur,rx]);g.cur=rx;g.key=gkey();g.phase='go';g.at=Date.now();sync();giftPublish();play('roll');
+ setTimeout(()=>{play('right');if(S.gift.order.length>=n){setTimeout(()=>{if(S.gift.order.length>=n&&S.gift.phase==='go'){S.gift.phase='done';sync();giftPublish();play('win')}},2600)}},2900)}
+function giftReset(){const t=S.gift.text;S.gift=JSON.parse(JSON.stringify({text:'',order:[],start:-1,cur:-1,key:'',phase:'idle',at:0}));S.gift.text=t;S.gift.key=gkey();sync();giftPublish()}
 const mvpRank=()=>Object.values(S.mvp||{}).filter(m=>m.right>0).sort((a,b)=>b.right-a.right||a.wrong-b.wrong);
 let lastKey={};
 const seen=new Set();let seenDraw=null;const qrCache={};
@@ -738,7 +774,7 @@ let busy=null;
 function sync(){persist();send({type:'state',S,v:BUILD});drawStage($('pstage'),false);renderCtl();renderScores()}
 function startT(t){if(t.run||t.left<=0)return;t.end=Date.now()+t.left*1000;t.run=true}
 function pauseT(t){if(!t.run)return;t.left=Math.max(0,tLeft(t));t.run=false}
-function go(scr){clearTimeout(busy);if(S.scr==='r2'&&scr!=='r2'&&S.room)host({buzz_open:null});S.scr=scr;sync()}
+function go(scr){clearTimeout(busy);if((S.scr==='gift'||S.scr==='photo')&&scr!=='gift'&&scr!=='photo'&&S.room)host({gift:null});if(S.scr==='r2'&&scr!=='r2'&&S.room)host({buzz_open:null});S.scr=scr;sync()}
 
 /* ---- phones (Supabase) ---- */
 let sb=null,pollT=null;
@@ -755,7 +791,8 @@ let fpT=null;
 function fetchPlayers(){clearTimeout(fpT);fpT=setTimeout(async()=>{if(!sb)return;const {data}=await sb.from('mx_players').select('id,name,team,created_at').eq('room',S.room.code).order('created_at');
  if(data&&JSON.stringify(data)!==JSON.stringify(S.players)){S.players=data;sync()}},120)}
 async function pollRoom(){if(!sb)return;const {data}=await sb.from('mx_rooms').select('*').eq('room',S.room.code).maybeSingle();if(data)onRoom(data)}
-function onRoom(row){const r=S.r2,w=row&&row.buzz_winner;
+function onRoom(row){const gp=row&&row.gift_press;if(S.scr==='gift'&&gp&&gp.key===S.gift.key)giftPress(gp.who);
+ const r=S.r2,w=row&&row.buzz_winner;
  if(S.scr==='r2'&&r.ph==='open'&&w&&w.q===r.qkey&&w.name&&!r.out.includes(w.team)){r.buzz=w.team;r.bname=w.name;r.bid=w.id||null;r.ph='buzzed';play('buzz');sync()}}
 async function host(patch){if(!sb||!S.room)return;const {error}=await sb.rpc('mx_host',{p_room:S.room.code,p_key:S.room.key,p_patch:patch});if(error)console.warn(error)}
 async function assign(list){if(!sb)return;await sb.rpc('mx_host_assign',{p_room:S.room.code,p_key:S.room.key,p_assign:list});fetchPlayers()}
@@ -824,16 +861,19 @@ function teamBtns(fn,label){return S.names.map((x,i)=>`<button class="btn gold g
 function ansBox(txt,src,small){return `<div class="answer"><div class="txt"><small>${small||'答案（只有你見到）'}</small><b>${esc(txt)}</b></div><img src="${src}" alt="原圖"></div>`}
 function renderCtl(){
  const c=$('ctl'),n=S.names;let h='';
- if(S.scr==='gift'){
+ if(S.scr==='gift'||S.scr==='photo'){
   const g=S.gift;if(!g.text&&GIFTDEF)g.text=GIFTDEF;const{names,partner}=giftParse(g.text),N=names.length,cp=Object.keys(partner).length/2;
-  h=`<h2>交換禮物<small>投影幕會一份一份咁揭曉，冇人會抽到自己或者另一半嘅禮物。</small></h2>
-  <span class="lbl">名單（每行一個人；夫妻寫埋一行，用「+」連住）</span>
+  const turn=(g.phase==='first'||g.phase==='go')&&g.order.length<N?names[g.cur]:null;
+  h=`<h2>交換禮物<small>結果只會喺佢撳掣嗰一刻先抽，你都唔會預先知道。</small></h2>`;
+  if(g.phase==='idle')h+=`<span class="lbl">名單（每行一個人；夫妻寫埋一行，用「+」連住）</span>
   <textarea id="giftList" rows="6" style="width:100%;font:700 17px/1.5 var(--sans);border-radius:12px;padding:10px 12px;border:0">${esc(g.text)}</textarea>
-  <p class="note">${N} 個人・${cp} 對夫妻。${privState!=='ok'&&!g.text?'名單喺私人檔案入面，載入私人相片之後就會出現。':''}改完名單要重新抽。</p>
-  <div class="btns"><button class="btn gold grow" type="button" data-a="gdraw" ${N<3?'disabled':''}>${g.loop?'重抽':'抽籤'}</button>
-  <button class="btn green grow" type="button" data-a="gnext" ${!g.loop||g.step>=N?'disabled':''}>${g.step<0?'開始揭曉第一份':g.step<N-1?'下一份禮物':g.step===N-1?'完成':'送晒喇'}</button></div>
-  ${g.loop?`<span class="lbl">次序（只有你見到）</span><p class="note">${g.loop.map((x,k)=>`${k===g.step?'<b>':''}${esc(names[x])} ➜ ${esc(names[g.loop[(k+1)%N]])}${k===g.step?'</b>':''}`).join('<br>')}</p>`:''}
-  <div class="btns"><button class="btn ghost grow" type="button" data-a="board">返計分板</button></div>`;
+  <p class="note">${N} 個人・${cp} 對夫妻。${privState!=='ok'&&!g.text?'名單喺私人檔案入面，載入私人相片之後就會出現。':''}${S.room?'每人用手機揀「我係邊個」，輪到佢就會見到個掣。':'未開放手機加入：可以用下面嘅「代佢撳」。'}</p>
+  <div class="btns"><button class="btn gold grow" type="button" data-a="gstart" ${N<3?'disabled':''}>開始・抽邊個先</button></div>`;
+  else if(g.phase!=='done')h+=`<p class="note" style="font-size:18px">已經抽咗 <b>${g.order.length} / ${N}</b> 份。${turn?`而家到 <b>${esc(turn)}</b> 撳手機。`:'最後一份揭曉緊…'}</p>
+  <div class="btns">${turn?`<button class="btn green grow" type="button" data-a="gpress">代 ${esc(turn)} 撳</button>`:''}<button class="btn ghost" type="button" data-a="greset">重新開始</button></div>`;
+  else h+=`<p class="note" style="font-size:18px">全部 ${N} 份抽晒。</p><div class="btns"><button class="btn gold grow" type="button" data-a="photo">📸 影相畫面</button><button class="btn ghost" type="button" data-a="greset">重新開始</button></div>`;
+  if(S.scr==='photo')h+=`<div class="btns"><button class="btn ghost grow" type="button" data-a="gift">返交換禮物</button></div>`;
+  h+=`<div class="btns"><button class="btn ghost grow" type="button" data-a="board">返計分板</button></div>`;
  }else if(S.scr==='board'||S.scr==='winner'||S.scr==='mvp'){
   h=`<h2>揀回合<small>${S.scr==='winner'?'冠軍畫面播緊。':S.scr==='mvp'?'MVP 畫面播緊。':'計分板而家喺投影幕上面。'}</small></h2>
   <span class="lbl">手機搶答（可選）</span>
@@ -844,7 +884,7 @@ function renderCtl(){
   <div class="btns"><button class="btn gold grow" type="button" data-a="r2s">${S.r2.pool&&(S.r2.qi>0||S.r2.done.some(Boolean))?`繼續第二回合（第 ${S.r2.qi+1} / ${S.r2.pool.length} 題）`:`開始第二回合（${buildPool().length} 題，搶到題目用晒為止）`}</button></div>
   ${S.r1.played.some(x=>x==null)?'<p class="note">建議三隊都玩完第一回合先開始，咁第一回合未用嘅題目先會加入第二回合。</p>':''}
   <span class="lbl">完場</span>
-  <div class="btns"><button class="btn green grow" type="button" data-a="win">${ico('crown')}宣佈冠軍</button><button class="btn gold grow" type="button" data-a="mvp">★ 宣佈 MVP</button><button class="btn ivory grow" type="button" data-a="gift">🎁 交換禮物</button>${S.scr==='winner'||S.scr==='mvp'?`<button class="btn ghost" type="button" data-a="board">返計分板</button>`:''}</div>
+  <div class="btns"><button class="btn green grow" type="button" data-a="win">${ico('crown')}宣佈冠軍</button><button class="btn gold grow" type="button" data-a="mvp">★ 宣佈 MVP</button><button class="btn ivory grow" type="button" data-a="gift">🎁 交換禮物</button><button class="btn ghost grow" type="button" data-a="photo">📸 影相畫面</button>${S.scr==='winner'||S.scr==='mvp'?`<button class="btn ghost" type="button" data-a="board">返計分板</button>`:''}</div>
   <p class="note">題庫一共 <b>${BANK.r1.length+BANK.r2.length+PRIV.length} 題</b>：第一回合 ${BANK.r1.length} 題，第二回合 ${BANK.r2.length+PRIV.length} 題（包括 ${PRIV.length} 張私人相片），再加第一回合冇出過嘅。</p>
   ${privState==='ok'?'':`<p class="note" style="color:var(--gold-s)"><b>${privState==='loading'?'私人相片載入中…':'私人相片未載入。'}</b>${privState==='loading'?'':' 檢查網絡，喺設定撳「重新輸入 PIN」再試。開始第二回合之前要載入好。'}</p>`}`;
  }
@@ -904,12 +944,12 @@ function renderCtl(){
 function renderScores(){$('scores').innerHTML=S.names.map((x,i)=>`<div class="sc"><span>${esc(x)}</span><b>${S.scores[i]}</b><div><button type="button" data-a="dn" data-i="${i}" aria-label="${esc(x)} 減一分">−</button><button type="button" data-a="up" data-i="${i}" aria-label="${esc(x)} 加一分">＋</button></div></div>`).join('')}
 
 if(!SCREEN){
- document.addEventListener('change',e=>{if(e.target.id==='giftList'){S.gift.text=e.target.value;S.gift.loop=null;S.gift.step=-1;sync()}});
+ document.addEventListener('change',e=>{if(e.target.id==='giftList'&&S.gift.phase==='idle'){S.gift.text=e.target.value;sync();giftPublish()}});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,i=+b.dataset.i;
   ({r1:()=>r1Start(i),r1go:r1Go,r1ok:r1Right,r1show:r1Show,r1end:r1End,
     r2s:r2Start,r2ok:r2Right,r2no:r2Wrong,r2show:r2Show,r2next:()=>r2Go(S.r2.qi+1),r2go:()=>r2Go(i),r2buzz:()=>hitKey(KEYS[i]),
     r3s:r3Start,r3go:r3Go,r3pick:()=>{S.r3.pick=i;renderCtl()},r3give:()=>r3Give(S.r3.pick,i),r3all:r3All,r3next:()=>{r3Load(S.r3.pi+1);sync()},
-    win:()=>{go('winner');play('win')},gift:()=>go('gift'),gdraw:()=>{if(giftDraw())sync();else alert('抽唔到：檢查下名單（最少 3 個人）')},gnext:giftNext,mvp:()=>{go('mvp');play('win')},join:()=>openRoom(false),newroom:()=>openRoom(true),mode:()=>setMode(b.dataset.m),lock:()=>setLock(!S.join.locked),draw:drawTeams,mv:()=>movePlayer(b.dataset.id,i),board:()=>go('board'),
+    win:()=>{go('winner');play('win')},gift:()=>{go('gift');giftPublish()},gstart:giftStart,gpress:()=>{const g=S.gift,{names}=giftParse(g.text);giftPress(names[g.cur])},greset:()=>{if(confirm('重新開始交換禮物？'))giftReset()},photo:()=>go('photo'),mvp:()=>{go('mvp');play('win')},join:()=>openRoom(false),newroom:()=>openRoom(true),mode:()=>setMode(b.dataset.m),lock:()=>setLock(!S.join.locked),draw:drawTeams,mv:()=>movePlayer(b.dataset.id,i),board:()=>go('board'),
     up:()=>{S.scores[i]++;sync()},dn:()=>{S.scores[i]=Math.max(0,S.scores[i]-1);sync()}}[a]||(()=>{}))()});
  addEventListener('keydown',e=>{if(e.target.closest('input')||!$('setup').hidden||document.body.classList.contains('locked'))return;const k=e.key.toUpperCase();
   if(k===' '){e.preventDefault();hitKey(' ')}else if(k==='ENTER'&&S.scr==='r1'){e.preventDefault();r1Right()}else if(KEYS.includes(k))hitKey(k)});

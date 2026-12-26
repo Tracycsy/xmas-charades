@@ -57,6 +57,11 @@ input:focus{outline:none;border-color:var(--gold)}
 .buzz.live{animation:pulse 1.1s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 14px 0 var(--red-dd),0 0 0 22px rgba(243,220,138,.35),0 30px 60px rgba(0,0,0,.45)}}
 .buzz.won{background:radial-gradient(circle at 35% 30%,#FFE9A3,var(--gold) 55%,#9C7E22);color:var(--ink);box-shadow:0 14px 0 #6E5714,0 0 0 16px rgba(243,220,138,.4),0 30px 60px rgba(0,0,0,.45);filter:none}
+.gnames{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.gnames button{font:900 20px var(--sans);padding:16px 8px;border-radius:16px;border:0;background:var(--ivory);color:var(--red-d);cursor:pointer;box-shadow:0 5px 0 rgba(78,7,11,.35)}
+.gift{background:radial-gradient(circle at 35% 30%,#3fbf86,#1F7A52 55%,#10462E)!important;font-size:30px!important;line-height:1.2}
+.glast{font:800 18px var(--sans);color:var(--champ);text-align:center}.glast b{color:var(--ivory)}
+.gme{font:700 14px var(--sans);color:var(--champ);background:none;border:0;text-decoration:underline;cursor:pointer}
 .status{min-height:64px;text-align:center;font:900 24px/1.25 var(--sans);color:var(--gold-s)}
 .status small{display:block;font:800 16px var(--sans);color:var(--champ);margin-top:4px}
 .net{text-align:center;font-size:13px;color:var(--champ);opacity:.8}
@@ -74,7 +79,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const bub=i=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130"><line x1="50" y1="0" x2="50" y2="26" stroke="#B8912F" stroke-width="3"/><rect x="39" y="22" width="22" height="14" rx="3" fill="#D4AF37"/><circle cx="50" cy="82" r="44" fill="${i==null?'#9a7d7d':COLORS[i]}"/><path d="M8 82 Q50 104 92 82" fill="none" stroke="${i===2?'#B5121B':'#D4AF37'}" stroke-width="6"/><ellipse cx="34" cy="64" rx="10" ry="14" fill="#fff" opacity=".45"/></svg>`);
 const app=$('app');
 let room=(new URLSearchParams(location.search).get('r')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
-let R=null,me=null,pressedQ=null,joinSig='',pickTeam=null,editing=false,sb=null,online=true;
+let R=null,me=null,pressedQ=null,pressedG=null,joinSig='',pickTeam=null,editing=false,sb=null,online=true;
 const meKey=()=>'mx-player-'+room;
 const loadMe=()=>{try{return JSON.parse(localStorage.getItem(meKey())||'null')}catch(e){return null}};
 const saveMe=()=>{try{localStorage.setItem(meKey(),JSON.stringify({id:me.id,name:me.name}))}catch(e){}};
@@ -144,6 +149,7 @@ function render(){
  if(!me||editing){const sig=[R.mode,R.locked,(R.names||[]).join(),!!me].join('|');
   if(sig!==joinSig||!app.querySelector('#f')){const v=$('nm')?.value;joinSig=sig;joinScreen();if(v!=null&&$('nm'))$('nm').value=v}return}
  joinSig='';
+ if(R.gift){giftView();return}
  const names=R.names||[],t=me.team;
  const head=`<div class="me"><img src="${bub(t)}" alt=""><div><b>${esc(me.name)}</b><small>${t==null?'未有隊伍':esc(names[t]||'')}・房間 ${esc(room)}</small></div>${R.locked?'':'<button type="button" id="edit">改</button>'}</div>`;
  if(t==null){app.innerHTML=head+`<div class="wait"><img src="${bub(null)}" alt=""><b>${R.mode==='random'?'等主持人抽隊…':'未揀隊'}</b><p>${R.mode==='random'?'抽完之後呢度會顯示你屬於邊一隊。':'撳上面「改」揀一隊。'}</p></div>`;bindEdit();return}
@@ -163,6 +169,19 @@ function render(){
  $('bz').addEventListener('pointerdown',buzz);
  bindEdit();
 }
+/* gift exchange: pick who you are once, then the button lights up on your turn */
+function giftView(){const g=R.gift,list=g.names||[],k='mx-gift-me-'+room+'-'+me.id;let who='';try{who=localStorage.getItem(k)||''}catch(e){}
+ if(!list.includes(who))who='';
+ if(!who){app.innerHTML=`<div class="card"><h2>交換禮物：你係邊個？</h2><div class="gnames">${list.map(x=>`<button type="button" data-n="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`;
+  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{try{localStorage.setItem(k,b.dataset.n)}catch(e){}render()});return}
+ const mine=g.turn===who&&!g.done,pressed=pressedG===g.key;
+ const last=g.last?`<div class="glast"><b>${esc(g.last[0])}</b> 嘅禮物 ➜ <b>${esc(g.last[1])}</b></div>`:'';
+ let st;if(g.done)st='全部抽晒！<small>聖誕快樂</small>';else if(!g.turn)st='等主持人開始…';else if(mine)st=pressed?'抽緊…睇投影幕！':'到你喇！';else st=`等緊 ${esc(g.turn)} 抽…`;
+ app.innerHTML=`<div class="me"><div><b>${esc(who)}</b><small>交換禮物・房間 ${esc(room)}</small></div><button type="button" class="gme" id="gme">唔係我</button></div>
+ <div class="stage"><button type="button" class="buzz gift ${mine&&!pressed?'live':''}" id="gb" ${mine&&!pressed?'':'disabled'}>${mine?'抽！<br><small style="font-size:18px">我份禮物送俾邊個</small>':'🎁'}</button><div class="status">${st}</div>${last}</div><div class="net">${online?'':'網絡唔穩定，重新連接緊…'}</div>`;
+ $('gme').onclick=()=>{try{localStorage.removeItem(k)}catch(e){}render()};
+ if(mine&&!pressed){if(giftView.v!==g.key){giftView.v=g.key;try{navigator.vibrate&&navigator.vibrate([80,40,80])}catch(e){}}$('gb').addEventListener('pointerdown',async e=>{e.preventDefault();pressedG=g.key;render();
+  const{error}=await sb.rpc('mx_gift_press',{p_room:room,p_id:me.id,p_key:g.key,p_who:who});if(error){pressedG=null;online=false;render()}setTimeout(refresh,800)})}}
 function bindEdit(){const b=$('edit');if(b)b.onclick=()=>{editing=true;pickTeam=me.team;render()}}
 async function buzz(e){
  e.preventDefault();if(pressedQ===R.buzz_open||!R.buzz_open||R.buzz_winner)return;
