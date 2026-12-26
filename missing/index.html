@@ -488,7 +488,7 @@ if(SCREEN)document.body.classList.add('screen');
 /* ================= state ================= */
 const T=s=>({left:s,end:0,run:false,tot:s});
 const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],mvp:{},gift:{text:'',order:[],start:-1,cur:-1,key:'',phase:'idle',at:0},cfg:{r1s:120,p1:1,p2:2,v:3,host:'Tracy'},
- scr:'board',fx:0,room:null,players:[],join:{mode:'pick',locked:false,drawAt:0,order:[]},
+ scr:'board',fx:0,room:null,players:[],join:{mode:'random',locked:false,drawAt:0,order:[]},
  r1:{team:0,list:[],pos:0,got:0,ph:'ready',t:T(120),played:[null,null,null],used:{}},
  r2:{qi:0,ph:'open',buzz:-1,out:[],done:[],qkey:'',bname:'',pool:null},
  r3:{pi:0,shown:[],who:[],ph:'ready',t:T(120),done:[]}});
@@ -564,7 +564,7 @@ const R1I=team=>{const l=BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
 /* friends' photos live encrypted in p/*.bin; the key comes from Supabase only after the PIN is checked */
-const BUILD='20261226l';
+const BUILD='20261226m';
 const PRIV=[];let privState='none';const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const PSTUB={q:BLANK,a:BLANK,ans:'（私人相片未載入）',ask:'相片載入中…',grp:'party',stub:true};
 async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e){}if(!k||privState==='loading'||privState==='ok')return;privState='loading';
@@ -809,7 +809,7 @@ async function openRoom(fresh){
  for(let t=0;t<5;t++){const code=Array.from({length:4},()=>L[Math.floor(Math.random()*L.length)]).join('');
   const c=window.supabase.createClient(SUPA_URL,SUPA_KEY);
   const {error}=await c.rpc('mx_create_room',{p_room:code,p_key:key,p_names:S.names});
-  if(!error){S.room={code,key};S.players=[];S.join={mode:S.join.mode||'pick',locked:false,drawAt:0,order:[]};supaInit();host({mode:S.join.mode,locked:false});infoSig='';go('join');return}}
+  if(!error){S.room={code,key};S.players=[];S.join={mode:S.join.mode||'random',locked:false,drawAt:0,order:[]};supaInit();host({mode:S.join.mode,locked:false});infoSig='';go('join');return}}
  alert2('開唔到房間，請檢查網絡再試。');
 }
 function alert2(m){const c=$('ctl');c.insertAdjacentHTML('afterbegin',`<p class="note" style="color:var(--gold-s)">${esc(m)}</p>`)}
