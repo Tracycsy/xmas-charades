@@ -126,6 +126,7 @@ button{font:inherit;color:inherit}
 .prow button svg{width:16px;height:16px;flex:none}
 .pgrp{display:flex;flex-direction:column;gap:6px}
 .pgrp h3{margin:4px 0 0;font:900 15px var(--sans);color:var(--gold-s)}
+.bzbar.sc2{background:#1F7A52;color:var(--ivory);box-shadow:0 .9cqh 0 #10462E,0 0 5cqh rgba(31,122,82,.55)}
 .bzbar{display:flex;align-items:center;gap:1.4cqw;padding:1.2cqh 2.6cqw 1.2cqh 1.6cqw;border-radius:99px;background:var(--gold);color:var(--ink);box-shadow:0 .9cqh 0 #9C7E22,0 0 5cqh rgba(243,220,138,.6);animation:slam .45s var(--ease)}
 .bzbar img{width:8cqh}
 .bzbar div{display:flex;flex-direction:column;line-height:1.05}
@@ -531,11 +532,11 @@ const LIGHTS=(()=>{const W=1600,cols=['#F3DC8A','#FFFDF6','#2FA86E','#D4AF37'];l
 const GROUND=`<div class="ground"><svg viewBox="0 0 1600 90" preserveAspectRatio="none"><path d="M0 50 Q400 10 800 40 T1600 30 V90 H0Z" fill="#FFFDF6" opacity=".95"/><path d="M0 62 Q450 30 900 55 T1600 48 V90 H0Z" fill="#F1E4C9"/></svg></div>`;
 const RING=(id)=>`<div class="ring" data-ring="${id}"><svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="44" fill="none" stroke-width="8"/><circle class="arc" cx="50" cy="50" r="44" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="276.5"/></svg><div class="t"></div></div>`;
 const R1N=5;
-const R1I=team=>BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N);
+const R1I=team=>{const l=BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N);return l.length>1?[l[l.length-1],...l.slice(0,-1)]:l};
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
 /* friends' photos live encrypted in p/*.bin; the key comes from Supabase only after the PIN is checked */
-const BUILD='20261226c';
+const BUILD='20261226d';
 const PRIV=[];let privState='none';const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const PSTUB={q:BLANK,a:BLANK,ans:'（私人相片未載入）',ask:'相片載入中…',grp:'party',stub:true};
 async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e){}if(!k||privState==='loading'||privState==='ok')return;privState='loading';
@@ -600,9 +601,10 @@ function stageHTML(){
   if(!q)return `<div class="big" style="flex:1;color:var(--ivory)"><div class="w" style="color:var(--gold-s)">題目用晒喇！</div><div class="d" style="color:var(--champ)">準備宣佈冠軍</div></div>`;
   const keys=`<div class="keys">${n.map((x,i)=>`<span class="key${r.out.includes(i)?' out':''}"><b>${KEYS[i]}</b>${esc(x)}</span>`).join('')}</div>`;
   const won=r.ph==='buzzed'?`<div class="bzbar"><img src="${bub(r.buzz)}" alt=""><div><b>${esc(n[r.buzz])}</b><span>${r.bname?esc(r.bname)+' ':''}搶到！請作答</span></div></div>`:'';
-  return `<div class="bar" style="grid-template-columns:1fr auto"><div><div class="kick">第二回合・搶答・第 ${r.qi+1} / ${pool.length} 題</div><div class="who">${esc(q.ask||q.cat)}</div></div>${won||keys}</div>
+  const scored=r.ph==='reveal'&&r.win>=0?`<div class="bzbar sc2"><img src="${bub(r.win)}" alt=""><div><b>${esc(n[r.win])} +${S.cfg.p2} 分</b><span>${r.bname?esc(r.bname)+' ':''}答啱！</span></div></div>`:'';
+  return `<div class="bar" style="grid-template-columns:1fr auto"><div><div class="kick">第二回合・搶答・第 ${r.qi+1} / ${pool.length} 題</div><div class="who">${esc(q.ask||q.cat)}</div></div>${won||scored||keys}</div>
   <div class="main"><div class="frame${r.ph==='buzzed'?' hot':''}${r.ph==='reveal'?' rev':''}"><div class="pic pop" data-k="${r.qi}"><img src="${q.q}" alt="題目" class="${r.ph==='reveal'?'off':''}"><img src="${q.a}" alt="答案" class="${r.ph==='reveal'?'glow':'off'}"></div>
-  ${r.ph==='reveal'?`<div class="ans${r.win<0?' miss':''}">${ico(r.win<0?'eye':'check')}${esc(q.ans)}${r.win>=0?`・${esc(n[r.win])} +${S.cfg.p2}`:''}</div>`:''}</div></div>
+  ${r.ph==='reveal'?`<div class="ans${r.win<0?' miss':''}">${ico(r.win<0?'eye':'check')}${esc(q.ans)}</div>`:''}</div></div>
   `;
  }
  if(S.scr==='r3'){
