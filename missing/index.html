@@ -563,7 +563,7 @@ const R1I=team=>{const l=BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
 /* friends' photos live encrypted in p/*.bin; the key comes from Supabase only after the PIN is checked */
-const BUILD='20261226f';
+const BUILD='20261226g';
 const PRIV=[];let privState='none';const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const PSTUB={q:BLANK,a:BLANK,ans:'（私人相片未載入）',ask:'相片載入中…',grp:'party',stub:true};
 async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e){}if(!k||privState==='loading'||privState==='ok')return;privState='loading';
@@ -689,18 +689,18 @@ function giftOK(g0,cur,left,partner){if(!left.length)return cur!==g0&&partner[cu
  return left.some(c=>c!==cur&&partner[cur]!==c&&giftOK(g0,c,left.filter(x=>x!==c),partner))}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const gkey=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-function giftPublish(){if(!S.room)return;const g=S.gift,{names}=giftParse(g.text),n=names.length,last=g.order[g.order.length-1];
+function giftPublish(hold){if(!S.room)return;if(hold){const{names}=giftParse(S.gift.text);host({gift:{names,turn:null,key:S.gift.key,spinning:true,done:false,last:null}});return}const g=S.gift,{names}=giftParse(g.text),n=names.length,last=g.order[g.order.length-1];
  host({gift:g.phase==='idle'?{names,turn:null,key:g.key,done:false}:{names,turn:g.phase==='done'||g.order.length>=n?null:names[g.cur],key:g.key,done:g.phase==='done'||g.order.length>=n,last:last?[names[last[0]],names[last[1]]]:null}})}
 function giftStart(){const g=S.gift;if(!g.text&&GIFTDEF)g.text=GIFTDEF;const{names,partner}=giftParse(g.text),n=names.length;if(n<3)return alert('名單最少要 3 個人');
  const all=[...Array(n).keys()],ok=all.filter(st=>giftOK(st,st,all.filter(x=>x!==st),partner));if(!ok.length)return alert('呢個名單抽唔到（夫妻太多？）');
- Object.assign(g,{order:[],start:pick(ok),key:gkey(),phase:'first',at:Date.now()});g.cur=g.start;sync();giftPublish();play('roll');setTimeout(()=>play('right'),2900)}
+ Object.assign(g,{order:[],start:pick(ok),key:gkey(),phase:'first',at:Date.now()});g.cur=g.start;sync();giftPublish(true);play('roll');setTimeout(()=>{play('right');giftPublish()},3000)}
 function giftPress(who){const g=S.gift,{names,partner}=giftParse(g.text),n=names.length;
  if(!(g.phase==='first'||g.phase==='go')||g.order.length>=n||names[g.cur]!==who)return;
  const wait=g.at+3300-Date.now();if(wait>0){clearTimeout(giftPress.t);giftPress.t=setTimeout(()=>giftPress(who),wait);return}
  const got=new Set(g.order.map(x=>x[1])),left=[...Array(n).keys()].filter(x=>x!==g.start&&!got.has(x)&&x!==g.cur);
  let rx;if(!left.length)rx=g.start;else{const c=left.filter(x=>partner[g.cur]!==x&&giftOK(g.start,x,left.filter(y=>y!==x),partner));rx=pick(c)}
- g.order.push([g.cur,rx]);g.cur=rx;g.key=gkey();g.phase='go';g.at=Date.now();sync();giftPublish();play('roll');
- setTimeout(()=>{play('right');if(S.gift.order.length>=n){setTimeout(()=>{if(S.gift.order.length>=n&&S.gift.phase==='go'){S.gift.phase='done';sync();giftPublish();play('win')}},2600)}},2900)}
+ g.order.push([g.cur,rx]);g.cur=rx;g.key=gkey();g.phase='go';g.at=Date.now();sync();giftPublish(true);play('roll');
+ setTimeout(()=>{play('right');giftPublish();if(S.gift.order.length>=n){setTimeout(()=>{if(S.gift.order.length>=n&&S.gift.phase==='go'){S.gift.phase='done';sync();giftPublish();play('win')}},2600)}},2900)}
 function giftReset(){const t=S.gift.text;S.gift=JSON.parse(JSON.stringify({text:'',order:[],start:-1,cur:-1,key:'',phase:'idle',at:0}));S.gift.text=t;S.gift.key=gkey();sync();giftPublish()}
 const mvpRank=()=>Object.values(S.mvp||{}).filter(m=>m.right>0).sort((a,b)=>b.right-a.right||a.wrong-b.wrong);
 let lastKey={};
@@ -771,7 +771,9 @@ function linkPanel(show,msg){
 
 /* ================= HOST window ================= */
 let busy=null;
-function sync(){persist();send({type:'state',S,v:BUILD});drawStage($('pstage'),false);renderCtl();renderScores()}
+function sync(){persist();send({type:'state',S,v:BUILD});drawStage($('pstage'),false);renderCtl();renderScores();pushInfo()}
+/* what phones show outside round 2: the scoreboard, and whose turn it is in round 1 */
+let infoSig='';function pushInfo(){if(!S.room)return;const info={scr:S.scr,scores:S.scores,r1team:S.scr==='r1'&&S.r1.ph!=='done'?S.r1.team:null};const sig=JSON.stringify(info);if(sig===infoSig)return;infoSig=sig;host({info})}
 function startT(t){if(t.run||t.left<=0)return;t.end=Date.now()+t.left*1000;t.run=true}
 function pauseT(t){if(!t.run)return;t.left=Math.max(0,tLeft(t));t.run=false}
 function go(scr){clearTimeout(busy);if((S.scr==='gift'||S.scr==='photo')&&scr!=='gift'&&scr!=='photo'&&S.room)host({gift:null});if(S.scr==='r2'&&scr!=='r2'&&S.room)host({buzz_open:null});S.scr=scr;sync()}
