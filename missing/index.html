@@ -564,7 +564,7 @@ const R1I=team=>{const l=BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
 /* friends' photos live encrypted in p/*.bin; the key comes from Supabase only after the PIN is checked */
-const BUILD='20261226k';
+const BUILD='20261226l';
 const PRIV=[];let privState='none';const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const PSTUB={q:BLANK,a:BLANK,ans:'（私人相片未載入）',ask:'相片載入中…',grp:'party',stub:true};
 async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e){}if(!k||privState==='loading'||privState==='ok')return;privState='loading';
@@ -776,7 +776,7 @@ function sync(){persist();send({type:'state',S,v:BUILD});drawStage($('pstage'),f
 /* what phones show outside round 2: the scoreboard, and whose turn it is in round 1 */
 let infoSig='';function pushInfo(){if(!S.room)return;const info={scr:S.scr,scores:S.scores,r1team:S.scr==='r1'&&S.r1.ph!=='done'?S.r1.team:null,roster:giftParse(S.gift.text||GIFTDEF).names,host:hostName()};
  if(S.scr==='mvp'){const rk=Object.entries(S.mvp||{}).filter(([,m])=>m.right>0).sort((a,b)=>b[1].right-a[1].right||a[1].wrong-b[1].wrong);
-  const top=rk.filter(([,m])=>m.right===rk[0][1].right&&m.wrong===rk[0][1].wrong);info.mvp=rk.length?{ids:top.map(x=>x[0]),names:top.map(x=>x[1].name),right:top[0][1].right}:null}const sig=JSON.stringify(info);if(sig===infoSig)return;infoSig=sig;host({info})}
+  const top=rk.filter(([,m])=>m.right===rk[0][1].right&&m.wrong===rk[0][1].wrong);info.mvp=rk.length?{ids:top.map(x=>x[0]),names:top.map(x=>x[1].name),right:top[0][1].right}:null}const sig=S.room.code+JSON.stringify(info);if(sig===infoSig)return;infoSig=sig;host({info})}
 function startT(t){if(t.run||t.left<=0)return;t.end=Date.now()+t.left*1000;t.run=true}
 function pauseT(t){if(!t.run)return;t.left=Math.max(0,tLeft(t));t.run=false}
 function go(scr){clearTimeout(busy);if((S.scr==='gift'||S.scr==='photo')&&scr!=='gift'&&scr!=='photo'&&S.room)host({gift:null});if(S.scr==='r2'&&scr!=='r2'&&S.room)host({buzz_open:null});S.scr=scr;sync()}
@@ -803,13 +803,13 @@ async function host(patch){if(!sb||!S.room)return;const {error}=await sb.rpc('mx
 async function assign(list){if(!sb)return;await sb.rpc('mx_host_assign',{p_room:S.room.code,p_key:S.room.key,p_assign:list});fetchPlayers()}
 async function openRoom(fresh){
  if(!window.supabase){S.scr='join';sync();return}
- if(S.room&&!fresh){supaInit();host({names:S.names,mode:S.join.mode,locked:S.join.locked});go('join');return}
+ if(S.room&&!fresh){supaInit();host({names:S.names,mode:S.join.mode,locked:S.join.locked});infoSig='';go('join');return}
  const L='ABCDEFGHJKLMNPQRSTUVWXYZ',key=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
  sb=null;
  for(let t=0;t<5;t++){const code=Array.from({length:4},()=>L[Math.floor(Math.random()*L.length)]).join('');
   const c=window.supabase.createClient(SUPA_URL,SUPA_KEY);
   const {error}=await c.rpc('mx_create_room',{p_room:code,p_key:key,p_names:S.names});
-  if(!error){S.room={code,key};S.players=[];S.join={mode:S.join.mode||'pick',locked:false,drawAt:0,order:[]};supaInit();host({mode:S.join.mode,locked:false});go('join');return}}
+  if(!error){S.room={code,key};S.players=[];S.join={mode:S.join.mode||'pick',locked:false,drawAt:0,order:[]};supaInit();host({mode:S.join.mode,locked:false});infoSig='';go('join');return}}
  alert2('開唔到房間，請檢查網絡再試。');
 }
 function alert2(m){const c=$('ctl');c.insertAdjacentHTML('afterbegin',`<p class="note" style="color:var(--gold-s)">${esc(m)}</p>`)}
