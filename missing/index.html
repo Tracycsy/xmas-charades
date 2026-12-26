@@ -563,7 +563,7 @@ const R1I=team=>{const l=BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
 /* friends' photos live encrypted in p/*.bin; the key comes from Supabase only after the PIN is checked */
-const BUILD='20261226i';
+const BUILD='20261226j';
 const PRIV=[];let privState='none';const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const PSTUB={q:BLANK,a:BLANK,ans:'（私人相片未載入）',ask:'相片載入中…',grp:'party',stub:true};
 async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e){}if(!k||privState==='loading'||privState==='ok')return;privState='loading';
@@ -574,7 +574,7 @@ async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e
   try{GIFTDEF=JSON.parse(new TextDecoder().decode(await dec('g'))).text||''}catch(e){}
   PRIV.length=0;PRIV.push(...list);privState='ok'}catch(e){privState='fail';console.warn('private photos',e)}
  for(const k in lastKey)delete lastKey[k];
- if(SCREEN)drawStage($('stage'),true);else{drawStage($('pstage'),false);renderCtl()}}
+ if(SCREEN)drawStage($('stage'),true);else{drawStage($('pstage'),false);renderCtl();pushInfo()}}
 addEventListener('mx-key',loadPriv);
 /* screen and console must run the same build, or question numbers point at different pictures */
 function verMismatch(v){let tried='';try{tried=sessionStorage.getItem('mx-ver-try')||''}catch(e){}
@@ -773,7 +773,7 @@ function linkPanel(show,msg){
 let busy=null;
 function sync(){persist();send({type:'state',S,v:BUILD});drawStage($('pstage'),false);renderCtl();renderScores();pushInfo()}
 /* what phones show outside round 2: the scoreboard, and whose turn it is in round 1 */
-let infoSig='';function pushInfo(){if(!S.room)return;const info={scr:S.scr,scores:S.scores,r1team:S.scr==='r1'&&S.r1.ph!=='done'?S.r1.team:null};
+let infoSig='';function pushInfo(){if(!S.room)return;const info={scr:S.scr,scores:S.scores,r1team:S.scr==='r1'&&S.r1.ph!=='done'?S.r1.team:null,roster:giftParse(S.gift.text||GIFTDEF).names};
  if(S.scr==='mvp'){const rk=Object.entries(S.mvp||{}).filter(([,m])=>m.right>0).sort((a,b)=>b[1].right-a[1].right||a[1].wrong-b[1].wrong);
   const top=rk.filter(([,m])=>m.right===rk[0][1].right&&m.wrong===rk[0][1].wrong);info.mvp=rk.length?{ids:top.map(x=>x[0]),names:top.map(x=>x[1].name),right:top[0][1].right}:null}const sig=JSON.stringify(info);if(sig===infoSig)return;infoSig=sig;host({info})}
 function startT(t){if(t.run||t.left<=0)return;t.end=Date.now()+t.left*1000;t.run=true}

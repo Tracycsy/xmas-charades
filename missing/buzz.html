@@ -63,6 +63,9 @@ input:focus{outline:none;border-color:var(--gold)}
 .sclist{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:8px}
 .sclist li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(78,7,11,.35);font:800 18px var(--sans)}
 .sclist li.me{background:rgba(212,175,55,.3)}.sclist img{width:30px}.sclist b{font-size:22px}
+.lblx{font:800 14px var(--sans);color:var(--mute)}
+.rn button{background:#FBEFD9;font-size:17px;padding:12px 6px;box-shadow:0 3px 0 rgba(78,7,11,.25);border:2px solid rgba(78,7,11,.15)}.rn button.on{background:var(--gold);border-color:var(--red-d)}
+.rn button:disabled{opacity:.45}.rn button small{display:block;font-size:11px}
 .gnames{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
 .gnames button{font:900 20px var(--sans);padding:16px 8px;border-radius:16px;border:0;background:var(--ivory);color:var(--red-d);cursor:pointer;box-shadow:0 5px 0 rgba(78,7,11,.35)}
 .gift{background:radial-gradient(circle at 35% 30%,#3fbf86,#1F7A52 55%,#10462E)!important;font-size:30px!important;line-height:1.2}
@@ -90,7 +93,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const bub=i=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130"><line x1="50" y1="0" x2="50" y2="26" stroke="#B8912F" stroke-width="3"/><rect x="39" y="22" width="22" height="14" rx="3" fill="#D4AF37"/><circle cx="50" cy="82" r="44" fill="${i==null?'#9a7d7d':COLORS[i]}"/><path d="M8 82 Q50 104 92 82" fill="none" stroke="${i===2?'#B5121B':'#D4AF37'}" stroke-width="6"/><ellipse cx="34" cy="64" rx="10" ry="14" fill="#fff" opacity=".45"/></svg>`);
 const app=$('app');
 let room=(new URLSearchParams(location.search).get('r')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
-let R=null,me=null,pressedQ=null,pressedG=null,joinSig='',pickTeam=null,editing=false,sb=null,online=true;
+let R=null,me=null,pressedQ=null,pressedG=null,taken=new Set(),joinSig='',pickTeam=null,editing=false,sb=null,online=true;
 const meKey=()=>'mx-player-'+room;
 const loadMe=()=>{try{return JSON.parse(localStorage.getItem(meKey())||'null')}catch(e){return null}};
 const saveMe=()=>{try{localStorage.setItem(meKey(),JSON.stringify({id:me.id,name:me.name}))}catch(e){}};
@@ -134,15 +137,18 @@ function subscribe(){
 function joinScreen(){app._h='';
  const names=R.names||['隊1','隊2','隊3'],pick=R.mode==='pick';
  if(R.locked&&!me){app.innerHTML=`<div class="wait"><img src="${bub(null)}" alt=""><b>隊伍已經鎖定</b><p>請搵主持人幫你加入。</p></div>`;return}
- const prevName=me?me.name:(loadMe()||{}).name||'';
+ const prevName=$('nm')?.value||(me?me.name:(loadMe()||{}).name||'');const roster=(R.info&&R.info.roster)||[];
+ if(roster.length&&Date.now()-(joinScreen.t||0)>3000){joinScreen.t=Date.now();Promise.resolve(sb.from('mx_players').select('id,name').eq('room',room)).then(({data})=>{const nt=new Set((data||[]).filter(x=>!me||x.id!==me.id).map(x=>x.name));if([...nt].sort().join()!==[...taken].sort().join()){taken=nt;if(app.querySelector('#f'))joinScreen()}}).catch(()=>{})}
  if(pickTeam==null&&me)pickTeam=me.team;
  app.innerHTML=`<div><h1>今晚食飯 <em>Christmas Party</em> 2026</h1><div class="sub">估下乜野唔見左・房間 ${esc(room)}</div></div>
  <form class="card" id="f"><h2>${me?'改名或者換隊':'加入遊戲'}</h2>
- <label>你嘅名（最多 12 個字）<input id="nm" maxlength="12" autocomplete="nickname" value="${esc(prevName)}" placeholder="例如 阿明"></label>
+ ${roster.length?`<div class="lblx">揀你嘅名</div><div class="gnames rn">${roster.map(x=>{const tk=taken.has(x)&&x!==prevName;return `<button type="button" data-r="${esc(x)}" class="${x===prevName?'on':''}" ${tk?'disabled':''}>${esc(x)}${tk?'<small>已加入</small>':''}</button>`}).join('')}</div>`:''}
+ <label>${roster.length?'或者自己輸入':'你嘅名（最多 12 個字）'}<input id="nm" maxlength="12" autocomplete="nickname" value="${esc(prevName)}" placeholder="例如 阿明"></label>
  ${pick&&!R.locked?`<div class="teams">${names.map((x,i)=>`<button type="button" class="team${pickTeam===i?' on':''}" data-t="${i}"><img src="${bub(i)}" alt=""><span>${esc(x)}</span>${pickTeam===i?'<small>已揀</small>':''}</button>`).join('')}</div>`:`<p style="margin:0;color:var(--mute);font-weight:800">${R.locked?'隊伍已鎖定，只可以改名。':'今次會隨機抽隊，加入之後等主持人抽。'}</p>`}
  <p class="err" id="err"></p>
  <button class="btn gold" type="submit">${me?'儲存':'加入'}</button>${me?'<button class="btn ghost" type="button" id="back">返去</button>':''}</form>`;
  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{pickTeam=+b.dataset.t;const v=$('nm').value;joinScreen();$('nm').value=v});
+ app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{app.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===b));$('nm').value=b.dataset.r});
  if($('back'))$('back').onclick=()=>{editing=false;render()};
  $('f').onsubmit=async e=>{e.preventDefault();const name=$('nm').value.trim();
   if(!name){$('err').textContent='請輸入你嘅名。';return}
@@ -157,7 +163,7 @@ function joinScreen(){app._h='';
 
 function render(){
  if(!R)return;
- if(!me||editing){const sig=[R.mode,R.locked,(R.names||[]).join(),!!me].join('|');
+ if(!me||editing){const sig=[R.mode,R.locked,(R.names||[]).join(),!!me,((R.info&&R.info.roster)||[]).join()].join('|');
   if(sig!==joinSig||!app.querySelector('#f')){const v=$('nm')?.value;joinSig=sig;joinScreen();if(v!=null&&$('nm'))$('nm').value=v}return}
  joinSig='';
  if(R.gift){giftView();return}
@@ -194,7 +200,7 @@ function render(){
 /* only touch the page when the markup actually changed, so taps never land on a button that is being replaced */
 function setApp(h){if(app._h===h)return false;app._h=h;app.innerHTML=h;return true}
 function giftView(){const g=R.gift,list=g.names||[],k='mx-gift-me-'+room+'-'+me.id;let who='';try{who=localStorage.getItem(k)||''}catch(e){}
- if(!list.includes(who))who='';
+ if(!list.includes(who))who=list.includes(me.name)?me.name:'';
  if(!who){if(!setApp(`<div class="card"><h2>交換禮物：你係邊個？</h2><div class="gnames">${list.map(x=>`<button type="button" data-n="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`))return;
   app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{try{localStorage.setItem(k,b.dataset.n)}catch(e){}render()});return}
  const mine=g.turn===who&&!g.done,pressed=pressedG===g.key;
