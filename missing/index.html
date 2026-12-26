@@ -376,6 +376,7 @@ if(!ok)setTimeout(()=>pin.focus(),100);
    <label>第三隊<input id="n2" maxlength="12"></label>
   </div>
   <div class="f2">
+   <label>主持人名（唔入隊，但會參加交換禮物）<input id="hostn" maxlength="12"></label>
    <label>第一回合每隊時間（秒，預設 120）<input id="c1" type="number" min="10" max="900"></label>
    <label>第一回合每題分數<input id="p1" type="number" min="0" max="20"></label>
    <label>第二回合每題分數<input id="p2" type="number" min="0" max="20"></label>
@@ -486,7 +487,7 @@ if(SCREEN)document.body.classList.add('screen');
 
 /* ================= state ================= */
 const T=s=>({left:s,end:0,run:false,tot:s});
-const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],mvp:{},gift:{text:'',order:[],start:-1,cur:-1,key:'',phase:'idle',at:0},cfg:{r1s:120,p1:1,p2:2,v:3},
+const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],mvp:{},gift:{text:'',order:[],start:-1,cur:-1,key:'',phase:'idle',at:0},cfg:{r1s:120,p1:1,p2:2,v:3,host:'Tracy'},
  scr:'board',fx:0,room:null,players:[],join:{mode:'pick',locked:false,drawAt:0,order:[]},
  r1:{team:0,list:[],pos:0,got:0,ph:'ready',t:T(120),played:[null,null,null],used:{}},
  r2:{qi:0,ph:'open',buzz:-1,out:[],done:[],qkey:'',bname:'',pool:null},
@@ -563,7 +564,7 @@ const R1I=team=>{const l=BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
 /* friends' photos live encrypted in p/*.bin; the key comes from Supabase only after the PIN is checked */
-const BUILD='20261226j';
+const BUILD='20261226k';
 const PRIV=[];let privState='none';const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const PSTUB={q:BLANK,a:BLANK,ans:'（私人相片未載入）',ask:'相片載入中…',grp:'party',stub:true};
 async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e){}if(!k||privState==='loading'||privState==='ok')return;privState='loading';
@@ -773,7 +774,7 @@ function linkPanel(show,msg){
 let busy=null;
 function sync(){persist();send({type:'state',S,v:BUILD});drawStage($('pstage'),false);renderCtl();renderScores();pushInfo()}
 /* what phones show outside round 2: the scoreboard, and whose turn it is in round 1 */
-let infoSig='';function pushInfo(){if(!S.room)return;const info={scr:S.scr,scores:S.scores,r1team:S.scr==='r1'&&S.r1.ph!=='done'?S.r1.team:null,roster:giftParse(S.gift.text||GIFTDEF).names};
+let infoSig='';function pushInfo(){if(!S.room)return;const info={scr:S.scr,scores:S.scores,r1team:S.scr==='r1'&&S.r1.ph!=='done'?S.r1.team:null,roster:giftParse(S.gift.text||GIFTDEF).names,host:hostName()};
  if(S.scr==='mvp'){const rk=Object.entries(S.mvp||{}).filter(([,m])=>m.right>0).sort((a,b)=>b[1].right-a[1].right||a[1].wrong-b[1].wrong);
   const top=rk.filter(([,m])=>m.right===rk[0][1].right&&m.wrong===rk[0][1].wrong);info.mvp=rk.length?{ids:top.map(x=>x[0]),names:top.map(x=>x[1].name),right:top[0][1].right}:null}const sig=JSON.stringify(info);if(sig===infoSig)return;infoSig=sig;host({info})}
 function startT(t){if(t.run||t.left<=0)return;t.end=Date.now()+t.left*1000;t.run=true}
@@ -814,9 +815,10 @@ async function openRoom(fresh){
 function alert2(m){const c=$('ctl');c.insertAdjacentHTML('afterbegin',`<p class="note" style="color:var(--gold-s)">${esc(m)}</p>`)}
 function setMode(m){S.join.mode=m;host({mode:m});sync()}
 function setLock(v){S.join.locked=v;host({locked:v});sync()}
-function drawTeams(){const ids=S.players.map(p=>p.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+const hostName=()=>S.cfg.host==null?'Tracy':S.cfg.host;
+function drawTeams(){const ids=S.players.filter(p=>!hostName()||p.name!==hostName()).map(p=>p.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
  const off=Math.floor(Math.random()*3),list=ids.map((id,i)=>({id,team:(i+off)%3}));
- S.players=S.players.map(p=>({...p,team:list.find(x=>x.id===p.id).team}));S.join.order=ids;S.join.drawAt=Date.now();play('reveal');sync();assign(list)}
+ S.players=S.players.map(p=>{const x=list.find(x=>x.id===p.id);return x?{...p,team:x.team}:p});S.join.order=ids;S.join.drawAt=Date.now();play('reveal');sync();assign(list)}
 function movePlayer(id,team){const p=S.players.find(x=>x.id===id);if(!p)return;if(team<0)S.players=S.players.filter(x=>x.id!==id);else p.team=team;sync();assign([{id,team}])}
 function r2Remote(){if(!S.room)return;const r=S.r2;if(r.ph==='open'){r.qkey=r.qi+'-'+Date.now().toString(36);host({buzz_open:r.qkey,out_teams:r.out})}else host({buzz_open:null})}
 
@@ -961,12 +963,12 @@ if(!SCREEN){
  $('bBoard').onclick=()=>go('board');
  $('bScreen').onclick=()=>{let w=null;try{w=window.open(location.href.split('#')[0]+'#screen','missing-screen')}catch(e){}$('howto').hidden=false};
  /* setup */
- const fill=()=>{S.names.forEach((x,i)=>$('n'+i).value=x);$('c1').value=S.cfg.r1s;$('p1').value=S.cfg.p1;$('p2').value=S.cfg.p2};
+ const fill=()=>{S.names.forEach((x,i)=>$('n'+i).value=x);$('c1').value=S.cfg.r1s;$('p1').value=S.cfg.p1;$('p2').value=S.cfg.p2;$('hostn').value=S.cfg.host==null?'Tracy':S.cfg.host};
  $('bSet').onclick=()=>{fill();$('setup').hidden=false;$('n0').focus()};
  $('setClose').onclick=()=>{$('setup').hidden=true};
  $('setForm').onsubmit=e=>{e.preventDefault();S.names=[0,1,2].map(i=>$('n'+i).value.trim()||fresh().names[i]);
   const num=(id,d)=>{const v=parseInt($(id).value,10);return isNaN(v)?d:v};
-  S.cfg={r1s:num('c1',120),p1:num('p1',1),p2:num('p2',2),v:3};
+  S.cfg={r1s:num('c1',120),p1:num('p1',1),p2:num('p2',2),v:3,host:$('hostn').value.trim()};
   if(S.r1.ph==='ready')S.r1.t=T(S.cfg.r1s);
   $('keyNote').textContent=S.names.map((x,i)=>`${x} ${KEYS[i]}`).join('・');$('setup').hidden=true;sync();host({names:S.names})};
  $('newLink').onclick=()=>{let c;do{c=String(1000+Math.floor(Math.random()*9000))}while(c===S.link);S.link=c;linkRemote(c);$('lcode').textContent=c;$('setup').hidden=true;$('howto').hidden=false;sync()};

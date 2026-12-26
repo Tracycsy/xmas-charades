@@ -64,10 +64,9 @@ input:focus{outline:none;border-color:var(--gold)}
 .sclist li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(78,7,11,.35);font:800 18px var(--sans)}
 .sclist li.me{background:rgba(212,175,55,.3)}.sclist img{width:30px}.sclist b{font-size:22px}
 .lblx{font:800 14px var(--sans);color:var(--mute)}
-.gnames.rn button{position:relative;background:#fff;color:var(--red-d);font-size:18px;padding:14px 6px;border:2px solid #E2B9B9;box-shadow:0 4px 0 #D6A7A7;transition:transform .08s}
-.gnames.rn button:active{transform:translateY(3px);box-shadow:0 1px 0 #D6A7A7}
+.gnames.rn button{position:relative;background:#fff;color:var(--red-d);font-size:18px;padding:14px 6px;border:2px solid #D98C8C;box-shadow:0 4px 0 #C97575;transition:transform .08s}
+.gnames.rn button:active{transform:translateY(3px);box-shadow:0 1px 0 #C97575}
 .gnames.rn button.on{background:var(--gold);color:var(--red-dd);border-color:#9C7E22;box-shadow:0 4px 0 #9C7E22}
-.gnames.rn button.on::before{content:'✓ '}
 .gnames.rn button:disabled{background:#EFE7DC;color:#B3A79A;border-color:#E3D9CC;box-shadow:none} .gnames.rn button small{display:block;font-size:11px}
 .gnames{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
 .gnames button{font:900 20px var(--sans);padding:16px 8px;border-radius:16px;border:0;background:var(--ivory);color:var(--red-d);cursor:pointer;box-shadow:0 5px 0 rgba(78,7,11,.35)}
@@ -138,7 +137,7 @@ function subscribe(){
 }
 
 function joinScreen(){app._h='';
- const names=R.names||['隊1','隊2','隊3'],pick=R.mode==='pick';
+ const names=R.names||['隊1','隊2','隊3'],hostN=(R.info&&R.info.host)||'';let pick=R.mode==='pick';
  if(R.locked&&!me){app.innerHTML=`<div class="wait"><img src="${bub(null)}" alt=""><b>隊伍已經鎖定</b><p>請搵主持人幫你加入。</p></div>`;return}
  const prevName=$('nm')?.value||(me?me.name:(loadMe()||{}).name||'');const roster=(R.info&&R.info.roster)||[];
  if(roster.length&&Date.now()-(joinScreen.t||0)>3000){joinScreen.t=Date.now();Promise.resolve(sb.from('mx_players').select('id,name').eq('room',room)).then(({data})=>{const nt=new Set((data||[]).filter(x=>!me||x.id!==me.id).map(x=>x.name));if([...nt].sort().join()!==[...taken].sort().join()){taken=nt;if(app.querySelector('#f'))joinScreen()}}).catch(()=>{})}
@@ -147,17 +146,18 @@ function joinScreen(){app._h='';
  <form class="card" id="f"><h2>${me?'改名或者換隊':'加入遊戲'}</h2>
  ${roster.length?`<div class="lblx">揀你嘅名</div><div class="gnames rn">${roster.map(x=>{const tk=taken.has(x)&&x!==prevName;return `<button type="button" data-r="${esc(x)}" class="${x===prevName?'on':''}" ${tk?'disabled':''}>${esc(x)}${tk?'<small>已加入</small>':''}</button>`}).join('')}</div>`:''}
  ${roster.length?`<input type="hidden" id="nm" value="${esc(roster.includes(prevName)?prevName:'')}">`:`<label>你嘅名（最多 12 個字）<input id="nm" maxlength="12" autocomplete="nickname" value="${esc(prevName)}" placeholder="例如 阿明"></label>`}
- ${pick&&!R.locked?`<div class="teams">${names.map((x,i)=>`<button type="button" class="team${pickTeam===i?' on':''}" data-t="${i}"><img src="${bub(i)}" alt=""><span>${esc(x)}</span>${pickTeam===i?'<small>已揀</small>':''}</button>`).join('')}</div>`:`<p style="margin:0;color:var(--mute);font-weight:800">${R.locked?'隊伍已鎖定，只可以改名。':'今次會隨機抽隊，加入之後等主持人抽。'}</p>`}
+ ${hostN&&$('nm')&&$('nm').value===hostN||(!$('nm')&&prevName===hostN&&hostN)?`<p style="margin:0;color:var(--red-d);font-weight:900">你係主持人，唔使揀隊 🎄</p>`:pick&&!R.locked?`<div class="teams">${names.map((x,i)=>`<button type="button" class="team${pickTeam===i?' on':''}" data-t="${i}"><img src="${bub(i)}" alt=""><span>${esc(x)}</span>${pickTeam===i?'<small>已揀</small>':''}</button>`).join('')}</div>`:`<p style="margin:0;color:var(--mute);font-weight:800">${R.locked?'隊伍已鎖定，只可以改名。':'今次會隨機抽隊，加入之後等主持人抽。'}</p>`}
  <p class="err" id="err"></p>
  <button class="btn gold" type="submit">${me?'儲存':'加入'}</button>${me?'<button class="btn ghost" type="button" id="back">返去</button>':''}</form>`;
  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{pickTeam=+b.dataset.t;const v=$('nm').value;joinScreen();$('nm').value=v});
- app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{app.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===b));$('nm').value=b.dataset.r});
+ app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const was=$('nm').value;$('nm').value=b.dataset.r;if(hostN&&(was===hostN)!==(b.dataset.r===hostN)){joinScreen()}else app.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===b))});
  if($('back'))$('back').onclick=()=>{editing=false;render()};
  $('f').onsubmit=async e=>{e.preventDefault();const name=$('nm').value.trim();
   if(!name){$('err').textContent=roster.length?'請揀你嘅名。':'請輸入你嘅名。';return}
+  const isHost=hostN&&name===hostN;if(isHost)pick=false;
   if(pick&&!R.locked&&pickTeam==null){$('err').textContent='請揀一隊。';return}
   const btn=e.submitter||$('f').querySelector('[type=submit]');btn.disabled=true;
-  const {data,error}=await sb.rpc('mx_join',{p_room:room,p_id:me?me.id:null,p_name:name,p_team:pick?pickTeam:null});
+  const {data,error}=await sb.rpc('mx_join',{p_room:room,p_id:me?me.id:null,p_name:name,p_team:pick&&!isHost?pickTeam:null});
   btn.disabled=false;
   if(error){$('err').textContent=/locked/.test(error.message)?'隊伍已經鎖定，請搵主持人。':'加入唔到，再試一次。';return}
   const {data:p}=await sb.from('mx_players').select('*').eq('id',data).maybeSingle();
@@ -172,7 +172,7 @@ function render(){
  if(R.gift){giftView();return}
  const names=R.names||[],t=me.team;
  const head=`<div class="me"><img src="${bub(t)}" alt=""><div><b>${esc(me.name)}</b><small>${t==null?'未有隊伍':esc(names[t]||'')}・房間 ${esc(room)}</small></div>${R.locked?'':'<button type="button" id="edit">改</button>'}</div>`;
- if(t==null){app._h='';app.innerHTML=head+`<div class="wait"><img src="${bub(null)}" alt=""><b>${R.mode==='random'?'等主持人抽隊…':'未揀隊'}</b><p>${R.mode==='random'?'抽完之後呢度會顯示你屬於邊一隊。':'撳上面「改」揀一隊。'}</p></div>`;bindEdit();return}
+ if(t==null){app._h='';const ih=R.info&&R.info.host&&me.name===R.info.host;app.innerHTML=head+`<div class="wait"><img src="${bub(null)}" alt=""><b>${ih?'你係主持人 🎄':R.mode==='random'?'等主持人抽隊…':'未揀隊'}</b><p>${ih?'你唔使入隊。交換禮物嗰陣，輪到你就會喺呢度見到個掣。':R.mode==='random'?'抽完之後呢度會顯示你屬於邊一隊。':'撳上面「改」揀一隊。'}</p></div>`;bindEdit();return}
  const inf=R.info;
  if(inf&&inf.scr!=='r2'){const sc=inf.scores||[],mine=sc[t]||0,top=Math.max(...sc,0);
   const rows=names.map((x,i)=>({x,i,v:sc[i]||0})).sort((a,b)=>b.v-a.v);
