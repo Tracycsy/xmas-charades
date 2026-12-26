@@ -48,6 +48,18 @@ button{font:inherit;color:inherit}
 .st canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .mvpstar{font-size:12cqh;line-height:1;color:var(--gold);text-shadow:0 0 4cqh rgba(243,220,138,.7)}
 .mvpw .w{font-size:10cqh}.mvpw .mvpstar{font-size:8cqh}.mvpw{gap:1.2cqh}
+.gx{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2cqh;text-align:center;color:var(--ivory)}
+.gx .gk{font:400 5cqh var(--serif);color:var(--gold-s)}.gx .gt{font:900 7cqh/1.15 var(--sans)}.gx .gt b{color:var(--gold-s)}.gx .gs{font:800 3cqh var(--sans);color:var(--champ)}
+.gchips{display:flex;flex-wrap:wrap;justify-content:center;gap:1.4cqh;max-width:80%}.gchip{padding:1.2cqh 2.4cqw;border-radius:99px;background:rgba(78,7,11,.5);font:800 3.6cqh var(--sans)}
+.reelw{height:17cqh;overflow:hidden;border-radius:2.4cqh;background:var(--ivory);min-width:60cqw;box-shadow:0 1cqh 0 #9C7E22,0 0 6cqh rgba(243,220,138,.55);border:.6cqh solid var(--gold)}
+.reel{animation:reel 2.8s cubic-bezier(.12,.75,.2,1) forwards}.reel.still{animation:none;transform:translateY(calc(var(--n)*-17cqh))}
+.reel>div{height:17cqh;display:grid;place-items:center;font:900 10cqh/1 var(--sans);color:var(--red-d)}
+.reel>div:last-child{animation:land .6s 2.8s both}
+@keyframes reel{from{transform:translateY(0)}to{transform:translateY(calc(var(--n)*-17cqh))}}
+@keyframes land{0%{transform:scale(1)}40%{transform:scale(1.15);color:var(--green,#1F7A52)}100%{transform:scale(1);color:#1F7A52}}
+.gdone{list-style:none;margin:1cqh 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:1cqh 1.6cqw;max-width:88%}
+.gdone li{display:flex;gap:.8cqw;align-items:center;padding:.8cqh 1.8cqw;border-radius:99px;background:rgba(78,7,11,.45);font:800 2.8cqh var(--sans)}.gdone span{color:var(--gold-s)}
+.gdone.all li{font-size:3.4cqh}
 .mvpsub{font:800 3.6cqh var(--sans);color:var(--champ);margin-top:1cqh}
 .mvpl{list-style:none;margin:3cqh auto 0;padding:0;display:grid;gap:1cqh;width:min(70cqw,110cqh)}
 .mvpl li{display:grid;grid-template-columns:5cqh 4.5cqh 1fr auto auto;align-items:center;gap:1.6cqw;padding:1cqh 2cqw;border-radius:1.6cqh;background:rgba(78,7,11,.45);font:800 3.2cqh var(--sans);color:var(--ivory)}
@@ -459,13 +471,13 @@ if(SCREEN)document.body.classList.add('screen');
 
 /* ================= state ================= */
 const T=s=>({left:s,end:0,run:false,tot:s});
-const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],mvp:{},cfg:{r1s:120,p1:1,p2:2,v:3},
+const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],mvp:{},gift:{text:'',loop:null,step:-1},cfg:{r1s:120,p1:1,p2:2,v:3},
  scr:'board',fx:0,room:null,players:[],join:{mode:'pick',locked:false,drawAt:0,order:[]},
  r1:{team:0,list:[],pos:0,got:0,ph:'ready',t:T(120),played:[null,null,null],used:{}},
  r2:{qi:0,ph:'open',buzz:-1,out:[],done:[],qkey:'',bname:'',pool:null},
  r3:{pi:0,shown:[],who:[],ph:'ready',t:T(120),done:[]}});
 let S=fresh();
-function load(d){if(d&&Array.isArray(d.names)){S=Object.assign(fresh(),d);if((S.cfg.v||0)<3){S.cfg.r1s=120;S.cfg.v=3;if(S.r1.ph==='ready')S.r1.t=T(120)}S.r1.used=S.r1.used||{};S.mvp=S.mvp||{};if(S.scr==='r3')S.scr='board';for(const k of['r1','r3'])if(S[k].t.run){S[k].t.left=Math.max(0,tLeft(S[k].t));S[k].t.run=false}}}
+function load(d){if(d&&Array.isArray(d.names)){S=Object.assign(fresh(),d);if((S.cfg.v||0)<3){S.cfg.r1s=120;S.cfg.v=3;if(S.r1.ph==='ready')S.r1.t=T(120)}S.r1.used=S.r1.used||{};S.mvp=S.mvp||{};S.gift=S.gift||{text:'',loop:null,step:-1};if(S.scr==='r3')S.scr='board';for(const k of['r1','r3'])if(S[k].t.run){S[k].t.left=Math.max(0,tLeft(S[k].t));S[k].t.run=false}}}
 if(!SCREEN){
  const hot=window.claude?.hot;
  let d=null;try{d=JSON.parse(localStorage.getItem(STORE)||'null')}catch(e){}
@@ -513,7 +525,7 @@ function bell(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)()
 /* correct / wrong clips: short MP3s, preloaded; fall back to the old synth tones if a clip can't play */
 const CLIP={right:new Audio('sfx/right.mp3'),wrong:new Audio('sfx/wrong.mp3')};for(const k in CLIP){CLIP[k].preload='auto';CLIP[k].volume=.8}
 function clip(k,fb){try{const a=CLIP[k];a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>fb())}catch(e){fb()}}
-const SFX={right:()=>clip('right',()=>{tone(880,.15);setTimeout(()=>tone(1320,.3),90)}),wrong:()=>clip('wrong',()=>{tone(155,.22,'square',.2);setTimeout(()=>tone(155,.42,'square',.2),300)}),ding:()=>{tone(880,.15);setTimeout(()=>tone(1320,.3),90)},thud:()=>tone(170,.22,'triangle',.3),buzz:()=>{tone(523,.12,'square',.18);setTimeout(()=>tone(784,.25,'square',.18),100)},end:bell,tick:()=>tone(700,.08,'square',.07),reveal:()=>{tone(660,.12);setTimeout(()=>tone(990,.12),110);setTimeout(()=>tone(1320,.3),220)},win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.35),i*140))};
+const SFX={roll:()=>{let t=0,d=40;const tick=()=>{tone(700+Math.random()*200,.03,'square',.06);t+=d;d*=1.09;if(t<2700)setTimeout(tick,d)};tick()},right:()=>clip('right',()=>{tone(880,.15);setTimeout(()=>tone(1320,.3),90)}),wrong:()=>clip('wrong',()=>{tone(155,.22,'square',.2);setTimeout(()=>tone(155,.42,'square',.2),300)}),ding:()=>{tone(880,.15);setTimeout(()=>tone(1320,.3),90)},thud:()=>tone(170,.22,'triangle',.3),buzz:()=>{tone(523,.12,'square',.18);setTimeout(()=>tone(784,.25,'square',.18),100)},end:bell,tick:()=>tone(700,.08,'square',.07),reveal:()=>{tone(660,.12);setTimeout(()=>tone(990,.12),110);setTimeout(()=>tone(1320,.3),220)},win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.35),i*140))};
 function sfx(n){SFX[n]&&SFX[n]()}
 function play(n,x){if(SCREEN)return;if(n==='wrong')wrongFx(x);if(screenOn())send({type:'sfx',n,x});else sfx(n)}
 /* wrong answer: red flash, shake and a big ✗ stamp over the stage; the picture itself is not touched */
@@ -536,7 +548,7 @@ const R1I=team=>{const l=BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
 /* friends' photos live encrypted in p/*.bin; the key comes from Supabase only after the PIN is checked */
-const BUILD='20261226d';
+const BUILD='20261226e';
 const PRIV=[];let privState='none';const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const PSTUB={q:BLANK,a:BLANK,ans:'（私人相片未載入）',ask:'相片載入中…',grp:'party',stub:true};
 async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e){}if(!k||privState==='loading'||privState==='ok')return;privState='loading';
@@ -544,6 +556,7 @@ async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e
   const dec=async f=>{const b=new Uint8Array(await (await fetch('p/'+f+'.bin',{cache:'force-cache'})).arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))};
   const list=JSON.parse(new TextDecoder().decode(await dec('m')));
   await Promise.all(list.map(async e=>{const[q,a]=await Promise.all([dec(e.qf),dec(e.af)]);e.q=URL.createObjectURL(new Blob([q],{type:e.qt}));e.a=URL.createObjectURL(new Blob([a],{type:e.at}))}));
+  try{GIFTDEF=JSON.parse(new TextDecoder().decode(await dec('g'))).text||''}catch(e){}
   PRIV.length=0;PRIV.push(...list);privState='ok'}catch(e){privState='fail';console.warn('private photos',e)}
  for(const k in lastKey)delete lastKey[k];
  if(SCREEN)drawStage($('stage'),true);else{drawStage($('pstage'),false);renderCtl()}}
@@ -624,12 +637,35 @@ function stageHTML(){
   <div class="mvpsub">${[...new Set(best.map(m=>S.names[m.team]))].map(esc).join('・')}・第二回合答啱 ${best[0].right} 題</div>
   <ol class="mvpl">${rk.slice(0,5).map((m,i)=>`<li><span class="rk">${i+1}</span><img src="${bub(m.team)}" alt=""><b>${esc(m.name)}</b><span class="tm">${esc(S.names[m.team])}</span><span class="pt">${m.right} 題</span></li>`).join('')}</ol></div><div class="conf">${conf}</div>`;
  }
+ if(S.scr==='gift'){
+  const g=S.gift,{names}=giftParse(g.text||GIFTDEF),n=names.length;
+  const chips=names.map(x=>`<span class="gchip">${esc(x)}</span>`).join('');
+  if(!g.loop||g.step<0)return `<div class="gx"><div class="gk">聖誕交換禮物</div><div class="gt">${g.loop?'抽好喇！準備揭曉':'準備抽籤'}</div><div class="gchips">${chips}</div><div class="gs">冇人會抽到自己或者另一半嘅禮物</div></div>`;
+  if(g.step>=n)return `<div class="gx"><div class="gk">交換禮物</div><div class="gt">全部送晒！聖誕快樂</div><ol class="gdone all">${g.loop.map((x,k)=>`<li><b>${esc(names[x])}</b><span>➜</span><b>${esc(names[g.loop[(k+1)%n]])}</b></li>`).join('')}</ol></div><div class="conf">${reduce?'':Array.from({length:60},(_,i)=>{const r=k=>((Math.sin(i*12.9898+k*78.233)*43758.5453)%1+1)%1;return `<i style="left:${(r(1)*100).toFixed(1)}%;background:${['#D4AF37','#F3DC8A','#FFFDF6','#1F7A52','#D3242C'][i%5]};width:${(1+r(2)*.8).toFixed(2)}cqh;animation-duration:${(3.2+r(3)*3).toFixed(2)}s;animation-delay:${(-r(4)*6).toFixed(2)}s"></i>`}).join('')}</div>`;
+  const giver=names[g.loop[g.step]],rx=g.loop[(g.step+1)%n],recv=names[rx];
+  /* reel: the same pseudo-random order on console and projector, landing on the receiver */
+  const seed=k=>((Math.sin((g.step+1)*91.7+k*12.3)*43758.5453)%1+1)%1;const others=names.filter((_,i)=>i!==rx);
+  const reel=[];for(let k=0;k<22;k++)reel.push(others[Math.floor(seed(k)*others.length)]);reel.push(recv);
+  return `<div class="gx"><div class="gk">第 ${g.step+1} / ${n} 份禮物</div><div class="gt"><b>${esc(giver)}</b> 嘅禮物送俾……</div>
+  <div class="reelw" data-k="${g.step}"><div class="reel${reduce?' still':''}" style="--n:${reel.length-1}">${reel.map(x=>`<div>${esc(x)}</div>`).join('')}</div></div>
+  <ol class="gdone">${g.loop.slice(0,g.step).map((x,k)=>`<li><b>${esc(names[x])}</b><span>➜</span><b>${esc(names[g.loop[k+1]])}</b></li>`).join('')}</ol></div>`;
+ }
  if(S.scr==='winner'){
   const top=Math.max(...S.scores),w=n.filter((_,i)=>S.scores[i]===top);
   return `<div class="win"><svg class="crown"><use href="#i-crown"/></svg><div class="k">${w.length>1?'並列冠軍':'今晚嘅冠軍'}</div><div class="w">${w.map(esc).join(' ＋ ')}</div><div class="row">${n.map((x,i)=>`<span>${esc(x)} <b>${S.scores[i]}</b> 分</span>`).join('')}</div></div><div class="conf">${reduce?'':Array.from({length:70},(_,i)=>{const r=k=>((Math.sin(i*12.9898+k*78.233)*43758.5453)%1+1)%1;return `<i style="left:${(r(1)*100).toFixed(1)}%;background:${['#D4AF37','#F3DC8A','#FFFDF6','#1F7A52','#D3242C'][i%5]};width:${(1+r(2)*.8).toFixed(2)}cqh;animation-duration:${(3.2+r(3)*3).toFixed(2)}s;animation-delay:${(-r(4)*6).toFixed(2)}s"></i>`}).join('')}</div>`;
  }
  return '';
 }
+/* gift exchange: one loop, nobody gets their own or their partner's gift */
+let GIFTDEF='';
+function giftParse(t){const names=[],partner={};(t||'').split(/\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{const parts=l.split(/[+＋]/).map(x=>x.trim()).filter(Boolean);
+ const ids=parts.map(x=>{names.push(x);return names.length-1});if(ids.length===2){partner[ids[0]]=ids[1];partner[ids[1]]=ids[0]}});return{names,partner}}
+function giftDraw(){const g=S.gift;if(!g.text&&GIFTDEF)g.text=GIFTDEF;const{names,partner}=giftParse(g.text),n=names.length;if(n<3)return false;
+ for(let t=0;t<20000;t++){const p=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
+  if(p.every((x,k)=>partner[x]!==p[(k+1)%n])){g.loop=p;g.step=-1;return true}}return false}
+function giftNext(){const g=S.gift;if(!g.loop)return;const n=g.loop.length;
+ if(g.step>=n)return;g.step++;sync();
+ if(g.step<n){play('roll');clearTimeout(giftNext.t);giftNext.t=setTimeout(()=>play('right'),2900)}else play('win')}
 const mvpRank=()=>Object.values(S.mvp||{}).filter(m=>m.right>0).sort((a,b)=>b.right-a.right||a.wrong-b.wrong);
 let lastKey={};
 const seen=new Set();let seenDraw=null;const qrCache={};
@@ -788,7 +824,17 @@ function teamBtns(fn,label){return S.names.map((x,i)=>`<button class="btn gold g
 function ansBox(txt,src,small){return `<div class="answer"><div class="txt"><small>${small||'答案（只有你見到）'}</small><b>${esc(txt)}</b></div><img src="${src}" alt="原圖"></div>`}
 function renderCtl(){
  const c=$('ctl'),n=S.names;let h='';
- if(S.scr==='board'||S.scr==='winner'||S.scr==='mvp'){
+ if(S.scr==='gift'){
+  const g=S.gift;if(!g.text&&GIFTDEF)g.text=GIFTDEF;const{names,partner}=giftParse(g.text),N=names.length,cp=Object.keys(partner).length/2;
+  h=`<h2>交換禮物<small>投影幕會一份一份咁揭曉，冇人會抽到自己或者另一半嘅禮物。</small></h2>
+  <span class="lbl">名單（每行一個人；夫妻寫埋一行，用「+」連住）</span>
+  <textarea id="giftList" rows="6" style="width:100%;font:700 17px/1.5 var(--sans);border-radius:12px;padding:10px 12px;border:0">${esc(g.text)}</textarea>
+  <p class="note">${N} 個人・${cp} 對夫妻。${privState!=='ok'&&!g.text?'名單喺私人檔案入面，載入私人相片之後就會出現。':''}改完名單要重新抽。</p>
+  <div class="btns"><button class="btn gold grow" type="button" data-a="gdraw" ${N<3?'disabled':''}>${g.loop?'重抽':'抽籤'}</button>
+  <button class="btn green grow" type="button" data-a="gnext" ${!g.loop||g.step>=N?'disabled':''}>${g.step<0?'開始揭曉第一份':g.step<N-1?'下一份禮物':g.step===N-1?'完成':'送晒喇'}</button></div>
+  ${g.loop?`<span class="lbl">次序（只有你見到）</span><p class="note">${g.loop.map((x,k)=>`${k===g.step?'<b>':''}${esc(names[x])} ➜ ${esc(names[g.loop[(k+1)%N]])}${k===g.step?'</b>':''}`).join('<br>')}</p>`:''}
+  <div class="btns"><button class="btn ghost grow" type="button" data-a="board">返計分板</button></div>`;
+ }else if(S.scr==='board'||S.scr==='winner'||S.scr==='mvp'){
   h=`<h2>揀回合<small>${S.scr==='winner'?'冠軍畫面播緊。':S.scr==='mvp'?'MVP 畫面播緊。':'計分板而家喺投影幕上面。'}</small></h2>
   <span class="lbl">手機搶答（可選）</span>
   <div class="btns"><button class="btn ivory grow" type="button" data-a="join">${S.room?`返去加入畫面・房間 ${esc(S.room.code)}・${(S.players||[]).length} 人`:'開放手機加入'}</button></div>
@@ -798,7 +844,7 @@ function renderCtl(){
   <div class="btns"><button class="btn gold grow" type="button" data-a="r2s">${S.r2.pool&&(S.r2.qi>0||S.r2.done.some(Boolean))?`繼續第二回合（第 ${S.r2.qi+1} / ${S.r2.pool.length} 題）`:`開始第二回合（${buildPool().length} 題，搶到題目用晒為止）`}</button></div>
   ${S.r1.played.some(x=>x==null)?'<p class="note">建議三隊都玩完第一回合先開始，咁第一回合未用嘅題目先會加入第二回合。</p>':''}
   <span class="lbl">完場</span>
-  <div class="btns"><button class="btn green grow" type="button" data-a="win">${ico('crown')}宣佈冠軍</button><button class="btn gold grow" type="button" data-a="mvp">★ 宣佈 MVP</button>${S.scr==='winner'||S.scr==='mvp'?`<button class="btn ghost" type="button" data-a="board">返計分板</button>`:''}</div>
+  <div class="btns"><button class="btn green grow" type="button" data-a="win">${ico('crown')}宣佈冠軍</button><button class="btn gold grow" type="button" data-a="mvp">★ 宣佈 MVP</button><button class="btn ivory grow" type="button" data-a="gift">🎁 交換禮物</button>${S.scr==='winner'||S.scr==='mvp'?`<button class="btn ghost" type="button" data-a="board">返計分板</button>`:''}</div>
   <p class="note">題庫一共 <b>${BANK.r1.length+BANK.r2.length+PRIV.length} 題</b>：第一回合 ${BANK.r1.length} 題，第二回合 ${BANK.r2.length+PRIV.length} 題（包括 ${PRIV.length} 張私人相片），再加第一回合冇出過嘅。</p>
   ${privState==='ok'?'':`<p class="note" style="color:var(--gold-s)"><b>${privState==='loading'?'私人相片載入中…':'私人相片未載入。'}</b>${privState==='loading'?'':' 檢查網絡，喺設定撳「重新輸入 PIN」再試。開始第二回合之前要載入好。'}</p>`}`;
  }
@@ -858,11 +904,12 @@ function renderCtl(){
 function renderScores(){$('scores').innerHTML=S.names.map((x,i)=>`<div class="sc"><span>${esc(x)}</span><b>${S.scores[i]}</b><div><button type="button" data-a="dn" data-i="${i}" aria-label="${esc(x)} 減一分">−</button><button type="button" data-a="up" data-i="${i}" aria-label="${esc(x)} 加一分">＋</button></div></div>`).join('')}
 
 if(!SCREEN){
+ document.addEventListener('change',e=>{if(e.target.id==='giftList'){S.gift.text=e.target.value;S.gift.loop=null;S.gift.step=-1;sync()}});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,i=+b.dataset.i;
   ({r1:()=>r1Start(i),r1go:r1Go,r1ok:r1Right,r1show:r1Show,r1end:r1End,
     r2s:r2Start,r2ok:r2Right,r2no:r2Wrong,r2show:r2Show,r2next:()=>r2Go(S.r2.qi+1),r2go:()=>r2Go(i),r2buzz:()=>hitKey(KEYS[i]),
     r3s:r3Start,r3go:r3Go,r3pick:()=>{S.r3.pick=i;renderCtl()},r3give:()=>r3Give(S.r3.pick,i),r3all:r3All,r3next:()=>{r3Load(S.r3.pi+1);sync()},
-    win:()=>{go('winner');play('win')},mvp:()=>{go('mvp');play('win')},join:()=>openRoom(false),newroom:()=>openRoom(true),mode:()=>setMode(b.dataset.m),lock:()=>setLock(!S.join.locked),draw:drawTeams,mv:()=>movePlayer(b.dataset.id,i),board:()=>go('board'),
+    win:()=>{go('winner');play('win')},gift:()=>go('gift'),gdraw:()=>{if(giftDraw())sync();else alert('抽唔到：檢查下名單（最少 3 個人）')},gnext:giftNext,mvp:()=>{go('mvp');play('win')},join:()=>openRoom(false),newroom:()=>openRoom(true),mode:()=>setMode(b.dataset.m),lock:()=>setLock(!S.join.locked),draw:drawTeams,mv:()=>movePlayer(b.dataset.id,i),board:()=>go('board'),
     up:()=>{S.scores[i]++;sync()},dn:()=>{S.scores[i]=Math.max(0,S.scores[i]-1);sync()}}[a]||(()=>{}))()});
  addEventListener('keydown',e=>{if(e.target.closest('input')||!$('setup').hidden||document.body.classList.contains('locked'))return;const k=e.key.toUpperCase();
   if(k===' '){e.preventDefault();hitKey(' ')}else if(k==='ENTER'&&S.scr==='r1'){e.preventDefault();r1Right()}else if(KEYS.includes(k))hitKey(k)});
