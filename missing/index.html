@@ -344,6 +344,7 @@ if(!ok)setTimeout(()=>pin.focus(),100);
    <span class="dot" id="conn"><i></i><span>觀眾畫面未連接</span></span>
    <span class="dot" id="lcodeW" hidden>配對碼 <b id="lcode" style="font-size:20px;color:var(--gold-s);letter-spacing:.12em"></b></span>
    <button class="ib" id="bScreen" type="button"><svg><use href="#i-tv"/></svg>開觀眾畫面</button>
+   <button class="ib" id="bMusic" type="button">🎵 音樂</button>
    <button class="ib" id="bBoard" type="button"><svg><use href="#i-home"/></svg>計分板</button>
    <button class="ib" id="bSet" type="button"><svg><use href="#i-set"/></svg>設定</button>
   </div>
@@ -376,6 +377,7 @@ if(!ok)setTimeout(()=>pin.focus(),100);
    <label>第三隊<input id="n2" maxlength="12"></label>
   </div>
   <div class="f2">
+   <label>背景音樂音量<input id="mvol" type="range" min="0" max="1" step=".05"></label>
    <label>主持人名（唔入隊，但會參加交換禮物）<input id="hostn" maxlength="12"></label>
    <label>第一回合每隊時間（秒，預設 120）<input id="c1" type="number" min="10" max="900"></label>
    <label>第一回合每題分數<input id="p1" type="number" min="0" max="20"></label>
@@ -487,13 +489,13 @@ if(SCREEN)document.body.classList.add('screen');
 
 /* ================= state ================= */
 const T=s=>({left:s,end:0,run:false,tot:s});
-const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],mvp:{},gift:{text:'',order:[],start:-1,cur:-1,key:'',phase:'idle',at:0},cfg:{r1s:120,p1:1,p2:2,v:3,host:'Tracy'},
+const fresh=()=>({names:['馴鹿隊','雪人隊','鈴鐺隊'],scores:[0,0,0],mvp:{},music:{on:false,vol:.5},gift:{text:'',order:[],start:-1,cur:-1,key:'',phase:'idle',at:0},cfg:{r1s:120,p1:1,p2:2,v:3,host:'Tracy'},
  scr:'board',fx:0,room:null,players:[],join:{mode:'random',locked:false,drawAt:0,order:[]},
  r1:{team:0,list:[],pos:0,got:0,ph:'ready',t:T(120),played:[null,null,null],used:{}},
  r2:{qi:0,ph:'open',buzz:-1,out:[],done:[],qkey:'',bname:'',pool:null},
  r3:{pi:0,shown:[],who:[],ph:'ready',t:T(120),done:[]}});
 let S=fresh();
-function load(d){if(d&&Array.isArray(d.names)){S=Object.assign(fresh(),d);if((S.cfg.v||0)<3){S.cfg.r1s=120;S.cfg.v=3;if(S.r1.ph==='ready')S.r1.t=T(120)}S.r1.used=S.r1.used||{};S.mvp=S.mvp||{};S.gift=S.gift&&S.gift.phase?S.gift:{text:'',order:[],start:-1,cur:-1,key:'',phase:'idle',at:0};if(S.scr==='r3')S.scr='board';for(const k of['r1','r3'])if(S[k].t.run){S[k].t.left=Math.max(0,tLeft(S[k].t));S[k].t.run=false}}}
+function load(d){if(d&&Array.isArray(d.names)){S=Object.assign(fresh(),d);if((S.cfg.v||0)<3){S.cfg.r1s=120;S.cfg.v=3;if(S.r1.ph==='ready')S.r1.t=T(120)}S.r1.used=S.r1.used||{};S.mvp=S.mvp||{};S.music=S.music||{on:false,vol:.5};S.gift=S.gift&&S.gift.phase?S.gift:{text:'',order:[],start:-1,cur:-1,key:'',phase:'idle',at:0};if(S.scr==='r3')S.scr='board';for(const k of['r1','r3'])if(S[k].t.run){S[k].t.left=Math.max(0,tLeft(S[k].t));S[k].t.run=false}}}
 if(!SCREEN){
  const hot=window.claude?.hot;
  let d=null;try{d=JSON.parse(localStorage.getItem(STORE)||'null')}catch(e){}
@@ -519,7 +521,7 @@ function onMsg(m){
   if(m.type==='state'){
    if(m.v!==BUILD){verMismatch(m.v);return}
    {const vb=document.getElementById('verBar');if(vb)vb.remove()}
-   S=m.S;const off=Date.now()-(m.sentAt||Date.now());for(const k of['r1','r3']){const t=S[k]&&S[k].t;if(t&&t.run)t.end+=off}
+   S=m.S;setTimeout(musicSet,0);const off=Date.now()-(m.sentAt||Date.now());for(const k of['r1','r3']){const t=S[k]&&S[k].t;if(t&&t.run)t.end+=off}
    if(!screenOn0){screenOn0=true;linkPanel(false)}drawStage($('stage'),true)}
   else if(m.type==='sfx'){if(m.n==='wrong')wrongFx(m.x);sfx(m.n)}else if(m.type==='probe')send({type:'pong',t:m.t})}
  else{if(m.type==='hello'){lastPing=Date.now();sync()}else if(m.type==='ping'){lastPing=Date.now()}else if(m.type==='key')hitKey(m.k)
@@ -532,6 +534,30 @@ function linkRemote(code){const c=SB();if(!c||!code)return;if(rch){try{c.removeC
   .subscribe(st=>{rOn=st==='SUBSCRIBED';if(rOn&&SCREEN)send({type:'hello'})})}
 let lastPing=0;
 const screenOn=()=>Date.now()-lastPing<5000;
+/* background music: our own music-box arrangements of public-domain carols, synthesised live */
+const TUNES=[
+ {bpm:132,bells:true,n:'E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,F5 1,F5 1,F5 1.5,F5 .5,F5 1,E5 1,E5 1,E5 .5,E5 .5,E5 1,D5 1,D5 1,E5 1,D5 2,G5 2,E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,F5 1,F5 1,F5 1,F5 1,F5 1,E5 1,E5 1,E5 .5,E5 .5,G5 1,G5 1,F5 1,D5 1,C5 4,- 2'},
+ {bpm:150,bells:false,n:'D5 1,G5 1,G5 .5,A5 .5,G5 .5,F#5 .5,E5 1,E5 1,E5 1,A5 1,A5 .5,B5 .5,A5 .5,G5 .5,F#5 1,D5 1,D5 1,B5 1,B5 .5,C6 .5,B5 .5,A5 .5,G5 1,E5 1,D5 .5,D5 .5,E5 1,A5 1,F#5 1,G5 3,- 2'},
+ {bpm:120,bells:false,n:'G5 1.5,F5 .5,E5 1,D5 1,C5 1,D5 1,E5 1,C5 1,D5 .5,E5 .5,F5 .5,D5 .5,E5 1.5,D5 .5,C5 1,B4 1,C5 2,G5 1.5,F5 .5,E5 1,D5 1,C5 1,D5 1,E5 1,C5 1,D5 .5,E5 .5,F5 .5,D5 .5,E5 1.5,D5 .5,C5 1,B4 1,C5 2,D5 1.5,E5 .5,F5 1,D5 1,E5 1.5,F5 .5,G5 1,D5 1,E5 .5,F#5 .5,G5 1,A5 .5,B5 .5,C6 1,B5 1,A5 1,G5 2,G5 1.5,F5 .5,E5 1,D5 1,C5 1,D5 1,E5 1,C5 1,A5 .5,A5 .5,A5 .5,A5 .5,G5 1.5,F5 .5,E5 1,D5 1,C5 2,- 2'}];
+const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const hz=t=>{const m=t.match(/^([A-G])(#?)(\d)$/);return 440*Math.pow(2,((+m[3]+1)*12+NOTE[m[1]]+(m[2]?1:0)-69)/12)};
+const MUS={on:false,g:null,ti:0,ni:0,t:0,timer:null};
+function musicSet(){const want=!!(S.music&&S.music.on)&&(SCREEN||!screenOn());
+ try{ac=ac||new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+ if(!MUS.g){MUS.g=ac.createGain();MUS.g.gain.value=0;MUS.g.connect(ac.destination)}
+ const vol=want?.18*(S.music.vol==null?.5:S.music.vol):0;MUS.g.gain.setTargetAtTime(vol,ac.currentTime,.4);
+ if(want&&!MUS.on){MUS.on=true;MUS.t=ac.currentTime+.1;clearInterval(MUS.timer);MUS.timer=setInterval(musicTick,120);musicTick()}
+ if(!want&&MUS.on){MUS.on=false;setTimeout(()=>{if(!MUS.on)clearInterval(MUS.timer)},1500)}}
+function musicBell(f,t,d){const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain();o.type='sine';o2.type='triangle';o.frequency.value=f;o2.frequency.value=f*2;
+ const g2=ac.createGain();g2.gain.value=.18;o2.connect(g2).connect(g);o.connect(g);g.connect(MUS.g);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.9,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+Math.max(.5,d*1.6));
+ o.start(t);o2.start(t);o.stop(t+d*1.6+.6);o2.stop(t+d*1.6+.6)}
+function musicJingle(t){const n=Math.floor(ac.sampleRate*.06),b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
+ const sN=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();sN.buffer=b;f.type='highpass';f.frequency.value=6000;g.gain.value=.12;sN.connect(f).connect(g).connect(MUS.g);sN.start(t)}
+function musicTick(){if(!MUS.on||!ac)return;
+ while(MUS.t<ac.currentTime+.6){const tu=TUNES[MUS.ti],seq=tu.n.split(','),[nt,bt]=seq[MUS.ni].split(' '),sec=60/tu.bpm,d=(+bt)*sec;
+  if(nt!=='-'){musicBell(hz(nt),MUS.t,d);if(tu.bells)for(let k=0;k<+bt;k++)musicJingle(MUS.t+k*sec)}
+  MUS.t+=d;MUS.ni++;if(MUS.ni>=seq.length){MUS.ni=0;MUS.ti=(MUS.ti+1)%TUNES.length;MUS.t+=sec}}}
 
 /* ================= sound ================= */
 let ac=null;
@@ -564,7 +590,7 @@ const R1I=team=>{const l=BANK.r1.map((_,i)=>i).filter(i=>i%3===team).slice(0,R1N
 const R1Q=team=>R1I(team).map(i=>BANK.r1[i]);
 /* round 2 = its own questions + every round 1 question that was never answered or revealed */
 /* friends' photos live encrypted in p/*.bin; the key comes from Supabase only after the PIN is checked */
-const BUILD='20261226n';
+const BUILD='20261226o';
 const PRIV=[];let privState='none';const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const PSTUB={q:BLANK,a:BLANK,ans:'（私人相片未載入）',ask:'相片載入中…',grp:'party',stub:true};
 async function loadPriv(){let k;try{k=localStorage.getItem('missing-pk')}catch(e){}if(!k||privState==='loading'||privState==='ok')return;privState='loading';
@@ -772,7 +798,7 @@ function linkPanel(show,msg){
 
 /* ================= HOST window ================= */
 let busy=null;
-function sync(){persist();send({type:'state',S,v:BUILD});drawStage($('pstage'),false);renderCtl();renderScores();pushInfo()}
+function sync(){if(!SCREEN)musicSet();persist();send({type:'state',S,v:BUILD});drawStage($('pstage'),false);renderCtl();renderScores();pushInfo()}
 /* what phones show outside round 2: the scoreboard, and whose turn it is in round 1 */
 let infoSig='';function pushInfo(){if(!S.room)return;const info={scr:S.scr,scores:S.scores,r1team:S.scr==='r1'&&S.r1.ph!=='done'?S.r1.team:null,roster:giftParse(S.gift.text||GIFTDEF).names,host:hostName()};
  if(S.scr==='mvp'){const rk=Object.entries(S.mvp||{}).filter(([,m])=>m.right>0).sort((a,b)=>b[1].right-a[1].right||a[1].wrong-b[1].wrong);
@@ -865,7 +891,8 @@ setInterval(()=>{
 /* host control panel */
 function teamBtns(fn,label){return S.names.map((x,i)=>`<button class="btn gold grow" type="button" data-a="${fn}" data-i="${i}"><img src="${bub(i)}" alt="" style="width:22px">${esc(x)}${label||''}</button>`).join('')}
 function ansBox(txt,src,small){return `<div class="answer"><div class="txt"><small>${small||'答案（只有你見到）'}</small><b>${esc(txt)}</b></div><img src="${src}" alt="原圖"></div>`}
-function renderCtl(){
+function musicBtn(){const b=$('bMusic');if(b){b.textContent=S.music.on?'🎵 音樂：開':'🔇 音樂：關';b.classList.toggle('on',!!S.music.on)}}
+function renderCtl(){musicBtn();
  const c=$('ctl'),n=S.names;let h='';
  if(S.scr==='gift'||S.scr==='photo'){
   const g=S.gift;if(!g.text&&GIFTDEF)g.text=GIFTDEF;const{names,partner}=giftParse(g.text),N=names.length,cp=Object.keys(partner).length/2;
@@ -963,7 +990,7 @@ if(!SCREEN){
  $('bBoard').onclick=()=>go('board');
  $('bScreen').onclick=()=>{let w=null;try{w=window.open(location.href.split('#')[0]+'#screen','missing-screen')}catch(e){}$('howto').hidden=false};
  /* setup */
- const fill=()=>{S.names.forEach((x,i)=>$('n'+i).value=x);$('c1').value=S.cfg.r1s;$('p1').value=S.cfg.p1;$('p2').value=S.cfg.p2;$('hostn').value=S.cfg.host==null?'Tracy':S.cfg.host};
+ const fill=()=>{S.names.forEach((x,i)=>$('n'+i).value=x);$('c1').value=S.cfg.r1s;$('p1').value=S.cfg.p1;$('p2').value=S.cfg.p2;$('hostn').value=S.cfg.host==null?'Tracy':S.cfg.host;$('mvol').value=S.music.vol};
  $('bSet').onclick=()=>{fill();$('setup').hidden=false;$('n0').focus()};
  $('setClose').onclick=()=>{$('setup').hidden=true};
  $('setForm').onsubmit=e=>{e.preventDefault();S.names=[0,1,2].map(i=>$('n'+i).value.trim()||fresh().names[i]);
@@ -973,6 +1000,8 @@ if(!SCREEN){
   $('keyNote').textContent=S.names.map((x,i)=>`${x} ${KEYS[i]}`).join('・');$('setup').hidden=true;sync();host({names:S.names})};
  $('newLink').onclick=()=>{let c;do{c=String(1000+Math.floor(Math.random()*9000))}while(c===S.link);S.link=c;linkRemote(c);$('lcode').textContent=c;$('setup').hidden=true;$('howto').hidden=false;sync()};
  $('buildTag').textContent=BUILD;
+ $('mvol').oninput=e=>{S.music.vol=+e.target.value;sync()};
+ $('bMusic').onclick=()=>{S.music.on=!S.music.on;sync();musicBtn()};
  $('rePin').onclick=()=>{try{localStorage.removeItem('missing-pin-ok');localStorage.removeItem('missing-pk')}catch(e){}location.reload()};
  $('resetAll').onclick=()=>{const names=S.names,cfg=S.cfg,link=S.link;S=fresh();S.names=names;S.cfg=cfg;S.link=link;S.r1.t=T(cfg.r1s);$('setup').hidden=true;sync()};
  /* a "become the screen" switch for the second tab */
