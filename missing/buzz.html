@@ -64,8 +64,11 @@ input:focus{outline:none;border-color:var(--gold)}
 .sclist li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(78,7,11,.35);font:800 18px var(--sans)}
 .sclist li.me{background:rgba(212,175,55,.3)}.sclist img{width:30px}.sclist b{font-size:22px}
 .lblx{font:800 14px var(--sans);color:var(--mute)}
-.rn button{background:#FBEFD9;font-size:17px;padding:12px 6px;box-shadow:0 3px 0 rgba(78,7,11,.25);border:2px solid rgba(78,7,11,.15)}.rn button.on{background:var(--gold);border-color:var(--red-d)}
-.rn button:disabled{opacity:.45}.rn button small{display:block;font-size:11px}
+.gnames.rn button{position:relative;background:#fff;color:var(--red-d);font-size:18px;padding:14px 6px;border:2px solid #E2B9B9;box-shadow:0 4px 0 #D6A7A7;transition:transform .08s}
+.gnames.rn button:active{transform:translateY(3px);box-shadow:0 1px 0 #D6A7A7}
+.gnames.rn button.on{background:var(--gold);color:var(--red-dd);border-color:#9C7E22;box-shadow:0 4px 0 #9C7E22}
+.gnames.rn button.on::before{content:'✓ '}
+.gnames.rn button:disabled{background:#EFE7DC;color:#B3A79A;border-color:#E3D9CC;box-shadow:none} .gnames.rn button small{display:block;font-size:11px}
 .gnames{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
 .gnames button{font:900 20px var(--sans);padding:16px 8px;border-radius:16px;border:0;background:var(--ivory);color:var(--red-d);cursor:pointer;box-shadow:0 5px 0 rgba(78,7,11,.35)}
 .gift{background:radial-gradient(circle at 35% 30%,#3fbf86,#1F7A52 55%,#10462E)!important;font-size:30px!important;line-height:1.2}
@@ -143,7 +146,7 @@ function joinScreen(){app._h='';
  app.innerHTML=`<div><h1>今晚食飯 <em>Christmas Party</em> 2026</h1><div class="sub">估下乜野唔見左・房間 ${esc(room)}</div></div>
  <form class="card" id="f"><h2>${me?'改名或者換隊':'加入遊戲'}</h2>
  ${roster.length?`<div class="lblx">揀你嘅名</div><div class="gnames rn">${roster.map(x=>{const tk=taken.has(x)&&x!==prevName;return `<button type="button" data-r="${esc(x)}" class="${x===prevName?'on':''}" ${tk?'disabled':''}>${esc(x)}${tk?'<small>已加入</small>':''}</button>`}).join('')}</div>`:''}
- <label>${roster.length?'或者自己輸入':'你嘅名（最多 12 個字）'}<input id="nm" maxlength="12" autocomplete="nickname" value="${esc(prevName)}" placeholder="例如 阿明"></label>
+ ${roster.length?`<input type="hidden" id="nm" value="${esc(roster.includes(prevName)?prevName:'')}">`:`<label>你嘅名（最多 12 個字）<input id="nm" maxlength="12" autocomplete="nickname" value="${esc(prevName)}" placeholder="例如 阿明"></label>`}
  ${pick&&!R.locked?`<div class="teams">${names.map((x,i)=>`<button type="button" class="team${pickTeam===i?' on':''}" data-t="${i}"><img src="${bub(i)}" alt=""><span>${esc(x)}</span>${pickTeam===i?'<small>已揀</small>':''}</button>`).join('')}</div>`:`<p style="margin:0;color:var(--mute);font-weight:800">${R.locked?'隊伍已鎖定，只可以改名。':'今次會隨機抽隊，加入之後等主持人抽。'}</p>`}
  <p class="err" id="err"></p>
  <button class="btn gold" type="submit">${me?'儲存':'加入'}</button>${me?'<button class="btn ghost" type="button" id="back">返去</button>':''}</form>`;
@@ -151,7 +154,7 @@ function joinScreen(){app._h='';
  app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{app.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===b));$('nm').value=b.dataset.r});
  if($('back'))$('back').onclick=()=>{editing=false;render()};
  $('f').onsubmit=async e=>{e.preventDefault();const name=$('nm').value.trim();
-  if(!name){$('err').textContent='請輸入你嘅名。';return}
+  if(!name){$('err').textContent=roster.length?'請揀你嘅名。':'請輸入你嘅名。';return}
   if(pick&&!R.locked&&pickTeam==null){$('err').textContent='請揀一隊。';return}
   const btn=e.submitter||$('f').querySelector('[type=submit]');btn.disabled=true;
   const {data,error}=await sb.rpc('mx_join',{p_room:room,p_id:me?me.id:null,p_name:name,p_team:pick?pickTeam:null});
