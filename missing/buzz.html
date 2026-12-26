@@ -18,7 +18,7 @@ button,input{font:inherit;color:inherit}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--gold-s);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-main{min-height:100dvh;display:flex;flex-direction:column;gap:18px;padding:max(20px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
+main{position:relative;z-index:2;min-height:100dvh;padding-top:max(44px,calc(env(safe-area-inset-top) + 34px))!important;display:flex;flex-direction:column;gap:18px;padding:max(20px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
 h1{margin:0;font:900 30px/1.1 var(--sans)}
 h1 em{font-style:normal;color:var(--gold-s)}
 .sub{color:var(--champ);font-size:15px;margin-top:4px}
@@ -68,12 +68,17 @@ input:focus{outline:none;border-color:var(--gold)}
 .gift{background:radial-gradient(circle at 35% 30%,#3fbf86,#1F7A52 55%,#10462E)!important;font-size:30px!important;line-height:1.2}
 .glast{font:800 18px var(--sans);color:var(--champ);text-align:center}.glast b{color:var(--ivory)}
 .gme{font:700 14px var(--sans);color:var(--champ);background:none;border:0;text-decoration:underline;cursor:pointer}
+.lights{position:fixed;top:0;left:0;right:0;height:44px;pointer-events:none;z-index:3}.lights svg{width:100%;height:100%}
+.bulb{animation:twinkle 2.4s ease-in-out infinite}@keyframes twinkle{50%{opacity:.45}}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+@media (prefers-reduced-motion:reduce){.bulb{animation:none}#snow{display:none}}
 .status{min-height:64px;text-align:center;font:900 24px/1.25 var(--sans);color:var(--gold-s)}
 .status small{display:block;font:800 16px var(--sans);color:var(--champ);margin-top:4px}
 .net{text-align:center;font-size:13px;color:var(--champ);opacity:.8}
 </style>
 </head>
 <body>
+<div class="lights" id="lights"></div><canvas id="snow"></canvas>
 <main id="app"><div class="wait"><b>載入緊…</b></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
@@ -163,9 +168,11 @@ function render(){
  if(inf&&inf.scr!=='r2'){const sc=inf.scores||[],mine=sc[t]||0,top=Math.max(...sc,0);
   const rows=names.map((x,i)=>({x,i,v:sc[i]||0})).sort((a,b)=>b.v-a.v);
   let st;if(inf.scr==='r1')st=inf.r1team===t?'到你哋隊！<small>睇投影幕，一齊答</small>':inf.r1team!=null?`而家到 ${esc(names[inf.r1team]||'')}<small>第一回合唔使撳掣</small>`:'第一回合<small>輪流答題，唔使撳掣</small>';
-  else if(inf.scr==='winner'||inf.scr==='mvp')st=mine===top&&top>0?'冠軍！🎉':'完場！';else st='等緊下一回合…<small>第二回合先用個掣搶答</small>';
-  if(!setApp(head+`<div class="stage"><div class="scbig${inf.scr==='r1'&&inf.r1team===t?' hot':''}"><img src="${bub(t)}" alt=""><small>${esc(names[t]||'')}</small><b>${mine}</b><span>分</span></div><div class="status">${st}</div>
+  else if(inf.scr==='mvp'){const mv=inf.mvp;if(!mv)st='今晚 MVP<small>未有人用手機答啱</small>';else if(mv.ids.includes(me.id))st=`你係今晚 MVP！🌟<small>第二回合答啱 ${mv.right} 題</small>`;else st=`今晚 MVP：${mv.names.map(esc).join('、')}<small>第二回合答啱 ${mv.right} 題</small>`}
+  else if(inf.scr==='winner')st=mine===top&&top>0?'冠軍！🎉':'完場！';else st='等緊下一回合…<small>第二回合先用個掣搶答</small>';
+  if(!setApp(head+`<div class="stage"><div class="scbig${(inf.scr==='r1'&&inf.r1team===t)||(inf.scr==='mvp'&&inf.mvp&&inf.mvp.ids.includes(me.id))?' hot':''}"><img src="${bub(t)}" alt=""><small>${esc(names[t]||'')}</small><b>${mine}</b><span>分</span></div><div class="status">${st}</div>
   <ol class="sclist">${rows.map(r=>`<li class="${r.i===t?'me':''}"><img src="${bub(r.i)}" alt=""><span>${esc(r.x)}</span><b>${r.v}</b></li>`).join('')}</ol></div><div class="net">${online?'':'網絡唔穩定，重新連接緊…'}</div>`))return;
+  if(inf.scr==='mvp'&&inf.mvp&&inf.mvp.ids.includes(me.id)&&render.mv!==1){render.mv=1;try{navigator.vibrate&&navigator.vibrate([120,60,120,60,300])}catch(e){}}
   bindEdit();return}
  const w=R.buzz_winner,out=(R.out_teams||[]).includes(t);
  let label='撳！',dis=false,cls='',st='';
@@ -207,6 +214,17 @@ async function buzz(e){
  if(error){pressedQ=null;online=false}
  setTimeout(refresh,600);
 }
+/* same string lights and snow as the projector */
+(()=>{const W=1600,cols=['#F3DC8A','#FFFDF6','#2FA86E','#D4AF37'];let p='',b='',k=0;
+ for(let s=0;s<2;s++){const x0=s*W/2,x1=(s+1)*W/2,cx=(x0+x1)/2;p+=`M${x0} 6 Q${cx} 60 ${x1} 6 `;
+  for(let i=1;i<7;i++){const t=i/7,x=(1-t)**2*x0+2*(1-t)*t*cx+t*t*x1,y=(1-t)**2*6+2*(1-t)*t*60+t*t*6,c=cols[k%4];
+   b+=`<g class="bulb" style="animation-delay:${(k*0.37)%2.4}s"><circle cx="${x}" cy="${y+14}" r="22" fill="${c}" opacity=".35"/><ellipse cx="${x}" cy="${y+13}" rx="9" ry="13" fill="${c}"/></g>`;k++}}
+ $('lights').innerHTML=`<svg viewBox="0 0 1600 100" preserveAspectRatio="none"><path d="${p}" fill="none" stroke="#D4AF37" stroke-width="4"/>${b}</svg>`})();
+(()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const cv=$('snow'),cx=cv.getContext('2d');let fl=[],W=0,H=0,dpr=1;
+ const size=()=>{dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+  fl=Array.from({length:Math.round(W/12)},()=>({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.5,s:.15+Math.random()*.35,d:Math.random()*6}))};
+ size();addEventListener('resize',size);
+ const f=()=>{cx.clearRect(0,0,W,H);cx.fillStyle='rgba(255,253,246,.7)';for(const q of fl){q.y+=q.s;q.d+=.006;q.x+=Math.sin(q.d)*.25;if(q.y>H){q.y=-4;q.x=Math.random()*W}cx.beginPath();cx.arc(q.x,q.y,q.r,0,7);cx.fill()}requestAnimationFrame(f)};requestAnimationFrame(f)})();
 start();
 }
 </script>
